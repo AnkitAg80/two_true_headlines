@@ -420,8 +420,18 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
   const desk = hasDesk(stage) ? stage.desk : null;
   const run = stage.page === "game-play" || stage.page === "judge-play" ? stage.run : null;
 
+  const goHome =
+    stage.page === "home"
+      ? undefined
+      : () => {
+          // Study progress lives on the server; leaving is safe, but say so.
+          if (page === "study" && typeof window !== "undefined" && !window.confirm("Leave the study? Your progress is saved. Come back with the same code to continue.")) return;
+          setFault(null);
+          setStage({ page: "home" });
+        };
+
   return (
-    <Shell page={page}>
+    <Shell page={page} onHome={goHome}>
       {fault ? <p role="alert">{fault}</p> : null}
       {stage.page === "home" ? (
         <Home

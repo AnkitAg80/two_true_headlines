@@ -56,6 +56,8 @@ a.skip:focus {
 
 .mast { padding-top: 1.2rem; }
 
+.home-btn { float: right; }
+
 .stamp {
   display: inline-block;
   margin: 0;
