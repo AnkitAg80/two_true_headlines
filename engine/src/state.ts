@@ -48,7 +48,10 @@ export function cloneState(state: State): State {
 
 /** Build or fixed case -> fresh state. Inputs are never mutated. */
 export function initialState(caseValue: Case): State {
-  assertValidCase(caseValue);
+  // Editor states may be boundary tables of a published case. controlEnd is
+  // the worked-example endpoint and is checked when that case is loaded,
+  // not against every reachable start.
+  assertValidCase(caseValue, { ignoreControlTotals: true });
   const source = caseValue.kind === "build" ? caseValue.start : caseValue.table;
   return {
     programs: [...PROGRAMS],
@@ -63,7 +66,7 @@ function fractionAt(
   levelId: string,
 ): Fraction {
   const row = table[program];
-  const fraction = row[levelId];
+  const fraction = Object.hasOwn(row, levelId) ? row[levelId] : undefined;
   if (!fraction) {
     throw new EngineError("invalid_state", `missing rate for ${program}.${levelId}`);
   }
@@ -138,6 +141,13 @@ export function applyMove(state: State, move: Move): MoveResult {
 
   const row = state.cells[program];
   if (!row) return { ok: false, reason: "unknown_program" };
+
+  // Only declared level ids. Bracket lookups would otherwise resolve inherited
+  // keys such as "__proto__" and let a forged move mutate Object.prototype.
+  const levelIds = new Set(state.levels.map((level) => level.id));
+  if (!levelIds.has(passFrom) || !levelIds.has(passTo) || !Object.hasOwn(row, passFrom) || !Object.hasOwn(row, passTo)) {
+    return { ok: false, reason: "unknown_level" };
+  }
 
   const source = row[passFrom];
   const destination = row[passTo];

@@ -14,3 +14,22 @@ Re-ran 'npx vitest run sim --pool=threads': 2 files, 8 tests passed (codex log s
   - Position-only rule 'always row1' = 3/5 (b1,b3,d1); 'always row2' = 2/5.
   - Verdict: no more/fewer rule beats chance on the four 'more' items. On all five, the best fixed rules reach 3/5 vs expected 2.5/5, one item over chance, which is the minimum possible imbalance for an odd count. It is not a usable cue (p of >=3/5 by guessing = 0.5). Optional: flip one 'more' item (e.g. b3 focal to row2) to remove even that, but the swap already does what was asked.
   - Caveat: I checked only these five subgroup private items, not the full 24 cases.
+
+## Engine PASS 2, 19 Dec 2026 (kiro)
+
+Re-ran `npx vitest run engine --pool=threads`: 11 files, 67/67 passed. `npx tsc -p engine` is now clean (grok-1's fix landed), `npx tsc -p sim` clean.
+
+Independent check: `sim/tests/engine_pass2.test.ts` (55 tests, all pass, ~47 s) and `sim/tests/engine_pass2_proto.test.ts` (1 test, FAILS, see finding). Own BigInt arithmetic, own enumerators, hand-typed tables from docs/levels.md; no engine fixtures. Run: `npx vitest run sim/tests/engine_pass2 --pool=threads`.
+
+- E1: 31/40<8/10, 33/50<37/50, MAX_SAFE_INTEGER cross-products, 20k-pair fuzz vs BigInt, bad fractions and zero sizes rejected.
+- E4/C6: all six puzzles. Own enumeration of fixed-sum pass vectors gives 121/441/441/82,522/35,574/287,091 states and 11/28/46/597/113/193 wins; engine checkGoal agrees on every vector; own positive-increase distance and an engine-only applyMove BFS both give minimum 2/4/4/5/6/7. Case JSON starts equal the docs tables. L2-1 (8,31) wins, (9,32) wins, (9,31) is a 60% tie and fails (E5). Strong-group and overall ties on separate fixtures fail strictly.
+- E2/E3/E8: 3,000 random move/undo/redo/reset sequences (4 cases) match my own model, with totals, sizes and bounds conserved. Frozen state is not mutated. Rejections (bad program, same level, no pass, full destination, extra fields, malformed) leave state unchanged. Hand timeline for reset, rejection, undo, redo, first goal, no goal, breakdown after commit, shuffled order.
+- E6: all 16 correctness combinations, reversed pair, mixed rows, duplicates, bad indices, boundary validator.
+- E7: ladder, disabled setting, no digits or direction words. E9: every ordered pair on 2 and 3 groups, middle tie/loss, bad dimensions.
+- E10: all 24 cases render four distinct labels, no digits or %, identical structure, 62-char evidence labels, independent of key and level order, bad metric and mixed winners throw. All 24 render without error.
+- E11/E12: score 2 vs 3, hints 0 vs 1, breakdown, build at 2x and 2x+1, no goal, final needs all three stories, missing/duplicate/foreign/unfinished give zero, level boundaries, duplicate submission, stale version, 39-star ceiling.
+
+### FINDING (defect, severity high for server): prototype-key level ids
+`applyMove` takes inherited property names as level ids. `applyMove(state,{program:'A',passFrom:'__proto__',passTo:'mid'})` returns ok:true; also 'constructor', 'toString', 'hasOwnProperty'. The clone then does `Object.prototype.passes -= 1`, so `({}).passes` becomes NaN for the whole process (global prototype pollution). A forged move request from a client could do this to the server. Cause: `row[passFrom]` lookup in engine/src/state.ts (applyMove) without an own-property check. Same pattern likely in replay/validation/parseNumbersPair lookups. Fix: use Object.hasOwn / Object.create(null) lookups, or validate passFrom/passTo against state.levels ids in parseMoveInput/applyMove. Verifying test: sim/tests/engine_pass2_proto.test.ts (currently red).
+
+Verdict: engine PASS 2 = PASS for E1-E12 on correctness, with one open defect above. Re-run the proto test after the fix.

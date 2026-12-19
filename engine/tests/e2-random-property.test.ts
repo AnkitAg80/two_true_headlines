@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   applyMove,
@@ -58,14 +58,17 @@ function modelStep(
     const row = model.current[program];
     const source = row[passFrom];
     const destination = row[passTo];
-    let reason: string | null = null;
-    if (!source || !destination) reason = "unknown_level";
-    else if (passFrom === passTo) reason = "same_level";
-    else if (source.passes <= 0) reason = "no_pass";
-    else if (destination.passes >= destination.size) reason = "no_failure";
-
-    if (reason !== null) {
-      return { seq, ts, type: "move_rejected", move: action.move, reason };
+    if (!source || !destination) {
+      return { seq, ts, type: "move_rejected", move: action.move, reason: "unknown_level" };
+    }
+    if (passFrom === passTo) {
+      return { seq, ts, type: "move_rejected", move: action.move, reason: "same_level" };
+    }
+    if (source.passes <= 0) {
+      return { seq, ts, type: "move_rejected", move: action.move, reason: "no_pass" };
+    }
+    if (destination.passes >= destination.size) {
+      return { seq, ts, type: "move_rejected", move: action.move, reason: "no_failure" };
     }
 
     model.undo.push(cloneCells(model.current));
@@ -228,10 +231,11 @@ describe("E2 10,000 seeded random actions", () => {
       expect(replayed.redo).toEqual(model.redo);
     });
 
-    // After the second undo, the redo stack holds two states; the new move
-    // clears it, and the extra redo is a no-op. Reset returns to start.
+    // Four moves, two undos, one redo, then a new move: that move clears
+    // redo and leaves four prior tables. The extra redo is a no-op.
+    // Reset returns to start.
     const afterMove = replay(mainCase, "editor", events.slice(0, 8));
-    expect(afterMove.undo).toHaveLength(2);
+    expect(afterMove.undo).toHaveLength(4);
     expect(afterMove.redo).toHaveLength(0);
     expect(afterMove.state.cells.A.adv).toEqual({ size: 10, passes: 8 });
     expect(afterMove.state.cells.A.fnd).toEqual({ size: 40, passes: 25 });

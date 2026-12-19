@@ -12,7 +12,7 @@ describe("E7 reviewed hints only", () => {
       "Look at the group sizes. Which program has far more people in the highest-performing group?",
     );
     expect(HINTS[1]?.text).toBe(
-      "In the original table, the top group succeeds more often than the lower groups. What happens to a program's combined rate when most of its cases sit in that top group?",
+      "In the original table, the top group succeeds more often than the groups beneath it. What happens to a program's combined rate when most of its cases sit in that top group?",
     );
     expect(HINTS[2]?.text).toBe(
       "Inside one program, totals stay locked. What happens to each group's rate when a pass and a fail trade places across groups?",

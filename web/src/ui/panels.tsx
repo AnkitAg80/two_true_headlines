@@ -1,13 +1,13 @@
-import { CONSENT_PARAGRAPHS, DEMO_WARNING, JUDGE_NOTE, MOCK_INVITE_HINT, RETURN_TEXT } from "./copy";
+import { CONSENT_PARAGRAPHS, DEMO_WARNING, JUDGE_NOTE, RETURN_TEXT } from "./copy";
 import type { NextView } from "../types";
 
 export function ConsentForm({
-  mockHint,
+  inviteHint,
   notice,
   onAccept,
   onDecline,
 }: {
-  mockHint: boolean;
+  inviteHint: string | null;
   notice: string | null;
   onAccept: (code: string) => void;
   onDecline: () => void;
@@ -26,7 +26,7 @@ export function ConsentForm({
     >
       <h2>Study consent</h2>
       {CONSENT_PARAGRAPHS.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-      {mockHint ? <p>{MOCK_INVITE_HINT}</p> : null}
+      {inviteHint ? <p>{inviteHint}</p> : null}
       <label>
         Invitation code
         <input name="code" autoComplete="off" required />

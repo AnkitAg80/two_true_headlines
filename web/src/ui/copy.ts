@@ -20,5 +20,3 @@ export const WORKED_STEPS = [
 ] as const;
 
 export const EDITOR_HELP = "Select a pass, then a failure in another group of the same program. Combined totals stay locked.";
-
-export const MOCK_INVITE_HINT = "This local mock accepts invitation codes pilot-invite-01 through pilot-invite-16.";

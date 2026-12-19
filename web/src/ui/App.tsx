@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { selectSeat, type Seat } from "../selection";
 import {
   ApiError,
@@ -137,6 +137,18 @@ function defaultStore(): KeyValueStore {
 export function App({ client, store }: { client: ApiClient | null; store?: KeyValueStore }) {
   const [stage, setStage] = useState<Stage>({ page: "home" });
   const [fault, setFault] = useState<string | null>(null);
+  const [inviteHint, setInviteHint] = useState<string | null>(null);
+  useEffect(() => {
+    if (import.meta.env.VITE_API === "live") return;
+    if (client?.mode !== "mock") return;
+    let active = true;
+    void import("../mock/inviteHint").then((mod) => {
+      if (active) setInviteHint(mod.MOCK_INVITE_HINT);
+    });
+    return () => {
+      active = false;
+    };
+  }, [client]);
   const storeRef = useRef<KeyValueStore | null>(null);
   if (!storeRef.current) storeRef.current = store ?? defaultStore();
   const ids = useRef(0);
@@ -408,7 +420,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
       ) : null}
       {stage.page === "consent" ? (
         <ConsentForm
-          mockHint={client?.mode === "mock"}
+          inviteHint={inviteHint}
           notice={stage.notice}
           onDecline={() => setStage({ page: "consent", notice: "No study record was created." })}
           onAccept={(code) => {

@@ -14,9 +14,10 @@ describe("E5 strict comparisons and ties", () => {
     expect(exact.perLevel.B.adv).toEqual({ n: 31, d: 40 });
     expect(exact.perLevel.A.fnd).toEqual({ n: 24, d: 40 });
     expect(exact.perLevel.B.fnd).toEqual({ n: 6, d: 10 });
-    expect(exact.perLevel.A.fnd.n * exact.perLevel.B.fnd.d).toBe(
-      exact.perLevel.B.fnd.n * exact.perLevel.A.fnd.d,
-    );
+    const aFnd = exact.perLevel.A.fnd;
+    const bFnd = exact.perLevel.B.fnd;
+    if (!aFnd || !bFnd) throw new Error("missing weak-group rate");
+    expect(aFnd.n * bFnd.d).toBe(bFnd.n * aFnd.d);
 
     const goal = checkGoal(state, mainCase.goal);
     expect(goal.perLevel).toEqual({ adv: true, fnd: false });
@@ -30,9 +31,10 @@ describe("E5 strict comparisons and ties", () => {
       B: { adv: { size: 40, passes: 32 }, fnd: { size: 10, passes: 5 } },
     });
     const exact = rates(state);
-    expect(exact.perLevel.A.adv.n * exact.perLevel.B.adv.d).toBe(
-      exact.perLevel.B.adv.n * exact.perLevel.A.adv.d,
-    );
+    const aAdv = exact.perLevel.A.adv;
+    const bAdv = exact.perLevel.B.adv;
+    if (!aAdv || !bAdv) throw new Error("missing strong-group rate");
+    expect(aAdv.n * bAdv.d).toBe(bAdv.n * aAdv.d);
 
     const goal = checkGoal(state, mainCase.goal);
     expect(goal.perLevel).toEqual({ adv: false, fnd: true });

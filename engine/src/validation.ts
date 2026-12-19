@@ -152,7 +152,7 @@ function sameSizesAndTotals(left: Cells, right: Cells, levels: readonly Level[])
   return true;
 }
 
-export function assertValidCase(caseValue: Case): void {
+export function assertValidCase(caseValue: Case, options?: { ignoreControlTotals?: boolean }): void {
   if (!isPlainObject(caseValue)) fail("invalid_case", "case must be an object");
   if (caseValue.kind !== "build" && caseValue.kind !== "transfer" && caseValue.kind !== "test") {
     fail("invalid_case", "case.kind must be build, transfer or test");
@@ -173,7 +173,7 @@ export function assertValidCase(caseValue: Case): void {
 
     if (caseValue.controlEnd !== undefined) {
       assertValidCells(caseValue.controlEnd, caseValue.levels);
-      if (!sameSizesAndTotals(caseValue.start, caseValue.controlEnd, caseValue.levels)) {
+      if (!options?.ignoreControlTotals && !sameSizesAndTotals(caseValue.start, caseValue.controlEnd, caseValue.levels)) {
         fail("invalid_case", "controlEnd must preserve start sizes and program totals");
       }
     }

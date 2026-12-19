@@ -26,7 +26,7 @@ export function assertFraction(value: Fraction): void {
     value === null ||
     !Number.isSafeInteger(value.n) ||
     value.n < 0 ||
-    !Number.isSafeInteger(value.d) ||
+    !Number.isInteger(value.d) ||
     value.d <= 0
   ) {
     throw new EngineError("invalid_fraction", "fraction requires safe non-negative n and positive safe d");

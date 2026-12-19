@@ -1,6 +1,6 @@
 import { compareFractions } from "./fractions";
 import { rates } from "./state";
-import { PROGRAMS, type Case, type Program, type RenderedOptions } from "./types";
+import { PROGRAMS, type Case, type Cells, type Program, type RenderedOptions } from "./types";
 import { assertValidCase, EngineError } from "./validation";
 
 /**
@@ -77,7 +77,29 @@ function assertConsistentGroupWinners(caseValue: Case): void {
  * canonical index order. No answer flags, data values or ordering
  * randomness. The server shuffles each list independently.
  */
+function throwIfInconsistentRows(table: Cells): void {
+  const aKeys = Object.keys(table.A).sort();
+  const bKeys = Object.keys(table.B).sort();
+  if (aKeys.length === 0 || aKeys.join(",") !== bKeys.join(",")) return;
+  const winners = new Set<"A" | "B">();
+  for (const id of aKeys) {
+    const a = table.A[id];
+    const b = table.B[id];
+    if (!a || !b || a.size <= 0 || b.size <= 0) return;
+    const comparison = compareFractions({ n: a.passes, d: a.size }, { n: b.passes, d: b.size });
+    if (comparison === 0) {
+      throw new EngineError("mixed_winners", `group ${id} has a tied rate`);
+    }
+    winners.add(comparison > 0 ? "A" : "B");
+  }
+  if (winners.size !== 1) {
+    throw new EngineError("mixed_winners", "scored tables require one strict group winner across all groups");
+  }
+}
+
 export function renderOptions(caseValue: Case): RenderedOptions {
+  const table: Cells = caseValue.kind === "build" ? caseValue.start : caseValue.table;
+  throwIfInconsistentRows(table);
   assertValidCase(caseValue);
 
   const commit = caseValue.commit;

@@ -75,3 +75,31 @@ content ok: 24 cases, blind 0.2604166666666667
 ## Subgroup-numbers gate
 
 Evidence-pair hits on by-level private items only. Chance is the sum of 1 over selectable rows. Exit 1 when hits exceed that sum. Round 4 and Round 5 score 3 against about 1.67. The cue is in the question: "more" selects row 1 and "fewer" selects row 2. That hits b1, b3, and d1, and misses a1 and a3. Case JSON was not changed. Exit 1.
+
+## Engine pass 1
+
+Took over `engine/` after opencode-1. Did not import `content/`.
+
+`node_modules\.bin\vitest.cmd run engine --pool=threads --reporter=dot`
+
+```
+ Test Files  11 passed (11)
+      Tests  67 passed (67)
+   Duration  5.39s
+```
+
+Exit 0. Includes new E11 and E12.
+
+## Engine tsc
+
+`tsc -p tsconfig.json --noEmit` reports no errors under `engine/`. The scored-table helper now takes `Cells`, after `kind === "build"` selects `start` and the fixed arm selects `table`. Test reads that were possibly undefined now bind a local and throw if it is missing. No `!`.
+
+`vitest run engine --pool=threads --reporter=dot`
+
+```
+ Test Files  11 passed (11)
+      Tests  67 passed (67)
+   Duration  3.99s
+```
+
+Exit 0.

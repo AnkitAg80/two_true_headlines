@@ -53,8 +53,8 @@ export function replay(
   const ordered = [...events].sort((left, right) => left.seq - right.seq);
   const editor = caseValue.kind === "build" && condition === "editor";
   let current = base;
-  const undo: State[] = [];
-  const redo: State[] = [];
+  const undo: Cells[] = [];
+  const redo: Cells[] = [];
 
   for (const event of ordered) {
     switch (event.type) {
@@ -62,7 +62,7 @@ export function replay(
         if (!editor || !event.move) break;
         const result = applyMove(current, event.move);
         if (result.ok) {
-          undo.push(cloneState(current));
+          undo.push(cloneCells(current.cells));
           redo.length = 0;
           current = result.state;
         }
@@ -72,8 +72,8 @@ export function replay(
         if (!editor) break;
         const previous = undo.pop();
         if (previous) {
-          redo.push(cloneState(current));
-          current = previous;
+          redo.push(cloneCells(current.cells));
+          current = { ...current, cells: cloneCells(previous) };
         }
         break;
       }
@@ -81,8 +81,8 @@ export function replay(
         if (!editor) break;
         const next = redo.pop();
         if (next) {
-          undo.push(cloneState(current));
-          current = next;
+          undo.push(cloneCells(current.cells));
+          current = { ...current, cells: cloneCells(next) };
         }
         break;
       }

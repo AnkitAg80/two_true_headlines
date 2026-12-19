@@ -210,8 +210,9 @@ export interface EngineEvent {
 
 export interface ReplayResult {
   state: State;
-  undo: readonly State[];
-  redo: readonly State[];
+  /** Prior cell tables only. Levels and program order stay on `state`. */
+  undo: readonly Cells[];
+  redo: readonly Cells[];
 }
 
 export interface CaseMetrics {

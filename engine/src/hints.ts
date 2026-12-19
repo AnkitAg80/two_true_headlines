@@ -14,7 +14,7 @@ export const HINTS: readonly Hint[] = [
   },
   {
     id: "hint-2",
-    text: "In the original table, the top group succeeds more often than the lower groups. What happens to a program's combined rate when most of its cases sit in that top group?",
+    text: "In the original table, the top group succeeds more often than the groups beneath it. What happens to a program's combined rate when most of its cases sit in that top group?",
   },
   {
     id: "hint-3",

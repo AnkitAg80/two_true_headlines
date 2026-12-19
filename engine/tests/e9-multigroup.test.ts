@@ -213,9 +213,10 @@ describe("E9 two- and three-group mechanics and goal strictness", () => {
       ),
     };
     const tiedRates = rates(tiedMiddle);
-    expect(tiedRates.perLevel.A.mid.n * tiedRates.perLevel.B.mid.d).toBe(
-      tiedRates.perLevel.B.mid.n * tiedRates.perLevel.A.mid.d,
-    );
+    const aMid = tiedRates.perLevel.A.mid;
+    const bMid = tiedRates.perLevel.B.mid;
+    if (!aMid || !bMid) throw new Error("missing middle-group rate");
+    expect(aMid.n * bMid.d).toBe(bMid.n * aMid.d);
     expect(tiedRates.overall.A).toEqual({ n: 64, d: 100 });
     expect(tiedRates.overall.B).toEqual({ n: 66, d: 100 });
     const tiedGoal = checkGoal(tiedMiddle, goal);
