@@ -19,7 +19,9 @@ describe("DEFECTS (red until fixed)", () => {
   });
   it("D3 F-E7: consent form tells the user why it did not proceed when the box is unchecked", () => {
     const html = renderToStaticMarkup(createElement(ConsentForm, { inviteHint: null, notice: null, onAccept: () => undefined, onDecline: () => undefined }));
-    expect(html.includes('name="agree"') && /name="agree"[^>]*required/.test(html)).toBe(true);
+    // Attribute order is React's choice (it renders required before name), so check the agree input as a whole.
+    const agree = (html.match(/<input[^>]*>/g) ?? []).find((tag) => tag.includes('name="agree"')) ?? "";
+    expect(/\brequired\b/.test(agree)).toBe(true);
   });
   it("D4 U3: breakdown control is hidden or disabled once the case is committed", () => {
     const desk = readFileSync(join(__dirname, "../src/ui/Desk.tsx"), "utf8");

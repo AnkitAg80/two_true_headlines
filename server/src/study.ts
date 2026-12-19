@@ -52,9 +52,7 @@ export interface EventsRequest {
   case_id: string;
   expected_seq: number;
   request_id: string;
-  actions: {
-    type: "case_open" | "undo" | "redo" | "reset" | "breakdown_open" | "hint_request";
-  }[];
+  actions: ParsedAction[];
 }
 
 export type ParsedAction =
@@ -143,7 +141,6 @@ export function buildSteps(session: StudySessionRow, manifest: LoadedContent["ma
   const steps: StudyStep[] = [];
   const pushPhase = (phase: StudyPhase, formId: "" | StudyForm, ids: string[]) => {
     ids.forEach((caseId, i) => {
-      const kase = manifestPhaseCase(phase, caseId);
       steps.push({
         phase,
         form_id: formId,

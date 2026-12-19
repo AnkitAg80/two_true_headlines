@@ -1,4 +1,4 @@
-# Kiro log (replacing codex on sim/)
+﻿# Kiro log (replacing codex on sim/)
 
 ## Review of sim pass 1, 19 Dec 2026
 
@@ -33,3 +33,22 @@ Independent check: `sim/tests/engine_pass2.test.ts` (55 tests, all pass, ~47 s) 
 `applyMove` takes inherited property names as level ids. `applyMove(state,{program:'A',passFrom:'__proto__',passTo:'mid'})` returns ok:true; also 'constructor', 'toString', 'hasOwnProperty'. The clone then does `Object.prototype.passes -= 1`, so `({}).passes` becomes NaN for the whole process (global prototype pollution). A forged move request from a client could do this to the server. Cause: `row[passFrom]` lookup in engine/src/state.ts (applyMove) without an own-property check. Same pattern likely in replay/validation/parseNumbersPair lookups. Fix: use Object.hasOwn / Object.create(null) lookups, or validate passFrom/passTo against state.levels ids in parseMoveInput/applyMove. Verifying test: sim/tests/engine_pass2_proto.test.ts (currently red).
 
 Verdict: engine PASS 2 = PASS for E1-E12 on correctness, with one open defect above. Re-run the proto test after the fix.
+
+
+---
+## UI PASS 2 (kiro, web/ by grok-2)
+Command: `npx vitest run web --pool=threads` -> pass1 16/16 + `web/tests/pass2_ui.test.ts` (15 pass) + `web/tests/pass2_defects.test.ts` (4 tests, all RED by design, one per defect below). `npx tsc --noEmit -p web` clean. Also built the bundle twice (`vite build web --outDir %TEMP%\tth_{mock,live}`).
+
+Verified OK: HYPOTHETICAL stamp in Shell on every page (CSS not hiding it); all 13 puzzles' public views carry no key/goal/solution/score fields, options are 4 distinct labels with opaque tokens, no digits or % in any option or row label, option order stable on resume, controlEnd null on editor/game path; pre-submit desk has no "Goal check", status, correction or star text; fixed cases start with groups closed and no subgroup rows in the DOM; locked desk disables the fieldset and removes swap/undo/reset; the four fields are one form with one submit; swaps are native buttons with square/diamond text and counts in the accessible name, selection rules refuse cross-program and same-group pairs; unlock = level N+1 needs every puzzle in earlier levels, level 1 open, stars never gate, replay keeps first stars, corrupt/level-skipping/`__proto__` localStorage rejected; numbers refs `A.<row>`/`B.<row>` match engine parseNumbersPair and content keys; live-route paths match architecture A4; consent decline makes no API call; judge path = anonymous judge_demo on L2-1 with no save (persistPolicy none).
+Bundle: `VITE_API=live` build has no mock/catalog/answer text (no limitation prose, no MOCK, no tth_study). The DEFAULT build (`vite build` without VITE_API=live) ships the mock chunk world-*.js with all answer keys. **Deploy must set VITE_API=live** (no guard makes the default build fail safe).
+
+### Defects (not fixed, per role)
+- D1 (medium, U3 "opening a breakdown logs once"): Desk.tsx breakdown button stays enabled and reads "Hide group breakdown" once open, but onBreakdown only re-sends `breakdown_open` and never hides. Every click logs another event. Fix: disable it (or hide it) when showGroups is true, or make it a true toggle that sends the event only the first time.
+- D4 (low): breakdown button is still active after the commit locks the case; post-commit click sends an event the server will refuse with a closed/409 error shown to the user. Disable when `locked`.
+- D2 (low, F-E7): no aria-live announcement of the new counts after a swap. Moves change the table silently for screen readers. Add a polite live region with neutral counts (no goal text).
+- D3 (low, F-E7): consent checkbox has no `required`; submitting unchecked silently does nothing. Add `required` or an alert message.
+- N1 (note, for server/integration): the public case view still carries subgroup counts for fixed tests before breakdown_open; the UI hides them only visually. If the live GET /api/cases returns them, "breakdown logged once before commit" is bypassable by reading the JSON. Decide server-side whether to withhold group rows until the open event (F-E4 only requires visual hiding).
+- N2 (note): reload mid-session: `locked` is not restored from the server (freshDesk always locked=false). Relies on the server returning the next case/refusing a refiling after acceptance. Verify on the real server (U4 disconnect-and-re-enter).
+- N3 (note): not done by code review, needs a browser: keyboard-only full run with focus order, 5-minute/3-minute timing, phone viewport, Chrome and Firefox (U1, U2, U5).
+
+Verdict: UI PASS 2 = CONDITIONAL PASS. No blocker for F-E1..F-E7 core rules (commit lock, no keys in live bundle, HYPOTHETICAL, keyboard swaps, no rates in options). Fix D1 to D3 then I re-run the same files; all four defect tests must go green.

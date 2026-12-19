@@ -32,7 +32,7 @@ export function ConsentForm({
         <input name="code" autoComplete="off" required />
       </label>
       <label>
-        <input type="checkbox" name="agree" value="yes" />
+        <input type="checkbox" name="agree" value="yes" required />
         I agree to take part.
       </label>
       <div className="row">

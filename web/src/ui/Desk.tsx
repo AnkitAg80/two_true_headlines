@@ -149,9 +149,18 @@ export function Desk({
           </tr>
         </tbody>
       </table>
+      {interactive && showGroups ? (
+        <p aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+          {view.levels.map((level) => {
+            const a = shown.A[level.id];
+            const b = shown.B[level.id];
+            return `${level.label}: ${view.programs.A} ${a ? countLabel(a) : "—"}, ${view.programs.B} ${b ? countLabel(b) : "—"}.`;
+          }).join(" ")}
+        </p>
+      ) : null}
       {view.breakdownStartsClosed ? (
-        <button type="button" onClick={onBreakdown} aria-pressed={showGroups}>
-          {showGroups ? "Hide group breakdown" : "Open group breakdown"}
+        <button type="button" onClick={onBreakdown} disabled={showGroups || locked}>
+          {showGroups ? "Group breakdown open" : "Open group breakdown"}
         </button>
       ) : null}
       {interactive ? (
