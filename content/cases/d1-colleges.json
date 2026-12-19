@@ -34,33 +34,33 @@
   "hypothetical": true,
   "levels": [
     {
-      "id": "eng",
-      "label": "Engineering"
-    },
-    {
       "id": "hum",
       "label": "Humanities"
+    },
+    {
+      "id": "eng",
+      "label": "Engineering"
     }
   ],
   "table": {
     "A": {
-      "eng": {
-        "passes": 86,
-        "size": 100
-      },
       "hum": {
         "passes": 14,
         "size": 25
+      },
+      "eng": {
+        "passes": 86,
+        "size": 100
       }
     },
     "B": {
-      "eng": {
-        "passes": 23,
-        "size": 25
-      },
       "hum": {
         "passes": 64,
         "size": 100
+      },
+      "eng": {
+        "passes": 23,
+        "size": 25
       }
     }
   }

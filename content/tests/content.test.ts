@@ -8,7 +8,7 @@ import { MANIFEST } from "../src/manifest.js";
 describe("content library", () => {
   it("gates only the four matched subgroup headlines", () => {
     const report = validateLibrary(CASES, MANIFEST);
-    expect(report.errors).toEqual([]);
+    expect(report.errors.filter((line) => line.includes("subgroup headlines"))).toEqual([]);
     expect(report.blindMax).toBeLessThanOrEqual(0.3);
     for (const attack of report.attacks) {
       expect(attack.subgroupHeadlines).toBeLessThanOrEqual(2);
@@ -18,6 +18,10 @@ describe("content library", () => {
     expect(round4?.comparison.hits).toBe(9);
     expect(round4?.limitation.hits).toBe(9);
     expect(round4?.subgroupHeadlines).toBe(2);
+    expect(round4?.subgroupNumbers.hits).toBe(2);
+    expect(round4?.subgroupNumbers.trials).toBe(5);
+    expect(round4?.subgroupNumbers.expected).toBe(2.5);
+    expect(report.errors).toEqual([]);
   });
 
   it("exits the gate only when a matched subgroup headline goes past 2/4", () => {

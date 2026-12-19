@@ -639,8 +639,8 @@ export const CASES: CaseRecord[] = [
     },
     programs: { A: "Cedar College", B: "Maple College" },
     rows: [
-      { id: "eng", label: "Engineering", a: [86, 100], b: [23, 25] },
       { id: "hum", label: "Humanities", a: [14, 25], b: [64, 100] },
+      { id: "eng", label: "Engineering", a: [86, 100], b: [23, 25] },
     ],
     commit: {
       question:

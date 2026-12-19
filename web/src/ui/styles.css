@@ -1,0 +1,117 @@
+:root {
+  color-scheme: light;
+  --ink: #1c1915;
+  --paper: #f3efe4;
+  --card: #fffdf8;
+  --line: #c9bfae;
+  --focus: #1d4e89;
+  --a: #1d4e89;
+  --b: #8a5a00;
+  --alert: #6b2d2d;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  background: var(--card);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+}
+
+button:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+a.skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  background: var(--card);
+  padding: 0.4rem 0.7rem;
+}
+
+a.skip:focus {
+  top: 0.5rem;
+}
+
+.mast, main {
+  width: min(68rem, calc(100% - 2rem));
+  margin: 0 auto;
+}
+
+.mast { padding-top: 1.2rem; }
+
+.stamp {
+  display: inline-block;
+  margin: 0;
+  padding: 0.15rem 0.4rem;
+  border: 2px solid var(--ink);
+  letter-spacing: 0.08em;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 0.8rem;
+}
+
+.brand { font-size: 2rem; margin: 0.6rem 0 0; }
+
+.tag, .outlet { font-family: "Segoe UI", sans-serif; }
+
+.stack { display: grid; gap: 0.8rem; }
+
+.row, .paths, .cards, .pair { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-start; }
+
+.paths > article, .card {
+  flex: 1 1 14rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 0.8rem;
+}
+
+.cue-a { color: var(--a); }
+.cue-b { color: var(--b); }
+.cue-a::before { content: "■ "; }
+.cue-b::before { content: "◆ "; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+}
+
+th, td {
+  border: 1px solid var(--line);
+  padding: 0.45rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.pct { font-family: "Segoe UI", sans-serif; font-size: 0.85rem; }
+
+[role="alert"] { color: var(--alert); }
+
+.map { list-style: none; padding: 0; display: grid; gap: 0.7rem; }
+
+.note {
+  border-left: 4px solid var(--b);
+  padding-left: 0.7rem;
+}
+
+@media (max-width: 720px) {
+  .paths, .cards, .pair, .row { display: grid; }
+  table { display: block; overflow-x: auto; }
+  .brand { font-size: 1.6rem; }
+}

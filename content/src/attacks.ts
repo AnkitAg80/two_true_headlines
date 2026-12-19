@@ -22,6 +22,7 @@ export interface AttackReport {
   headline: FieldScore;
   limitation: FieldScore;
   subgroupHeadlines: number;
+  subgroupNumbers: FieldScore;
 }
 
 function active(item: CaseRecord): Cells {
@@ -144,6 +145,7 @@ export function scoreAttack(name: string, items: CaseRecord[], guess: (item: Cas
     headline: { hits: 0, expected: 0, trials: items.length },
     limitation: { hits: 0, expected: 0, trials: items.length },
     subgroupHeadlines: 0,
+    subgroupNumbers: { hits: 0, expected: 0, trials: 0 },
   };
   const probes = new Set(["a1-airlines", "a3-trains", "b1-treatments", "b3-studios"]);
   for (const item of items) {
@@ -159,6 +161,11 @@ export function scoreAttack(name: string, items: CaseRecord[], guess: (item: Cas
       if (probes.has(item.id)) acc.subgroupHeadlines += 1;
     }
     if (g.limitation === item.answerKey.limitation) acc.limitation.hits += 1;
+    if (item.answerKey.comparison === "by_level") {
+      acc.subgroupNumbers.trials += 1;
+      acc.subgroupNumbers.expected += 1 / item.levels.length;
+      if (sameSet(g.numbers, item.answerKey.numbers)) acc.subgroupNumbers.hits += 1;
+    }
   }
   return acc;
 }

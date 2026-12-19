@@ -206,6 +206,9 @@ export function validateLibrary(items: CaseRecord[], manifest: Manifest): Report
   ];
   for (const attack of attacks) {
     if (attack.subgroupHeadlines > 2) err(bag, `${attack.name} subgroup headlines ${attack.subgroupHeadlines}/4`);
+    if (attack.subgroupNumbers.hits > attack.subgroupNumbers.expected) {
+      err(bag, `${attack.name} subgroup-numbers ${attack.subgroupNumbers.hits} > ${attack.subgroupNumbers.expected}`);
+    }
   }
   const blindMax = Math.max(
     blind(items, "headline", visibleQuestion),

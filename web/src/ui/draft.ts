@@ -31,3 +31,16 @@ export function submissionFor(previous: Submission | null, body: CommitBody, nex
   if (previous && previous.digest === digest) return previous;
   return { id: nextId(), digest };
 }
+
+/** Reuse the id only when the commit and the sequence are both unchanged. */
+export function filingRequestId(
+  previous: Submission | null,
+  commit: CommitBody,
+  expectedSeq: number,
+  nextId: () => string,
+): Submission {
+  const digest = JSON.stringify({ expectedSeq, commit });
+  if (previous && previous.digest === digest) return previous;
+  const minted = submissionFor(null, commit, nextId);
+  return { id: minted.id, digest };
+}
