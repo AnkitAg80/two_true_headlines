@@ -1,0 +1,67 @@
+{
+  "id": "b1-treatments",
+  "kind": "test",
+  "story": {
+    "outlet": "Regional Health Digest",
+    "draftHeadline": "Clinic patient recovery report: 80% vs 70% overall.",
+    "context": "Hypothetical clinic recovery counts comparing Treatment Alpha (A) and Treatment Beta (B), categorized by baseline risk recorded before the clinic started care."
+  },
+  "programs": {
+    "A": "Treatment Alpha",
+    "B": "Treatment Beta"
+  },
+  "commit": {
+    "question": "Check the table: which treatment had the higher recovery share across all risk tiers? Cite the risk tier where the overall leader had more patients.",
+    "metric": "recovery rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "low",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Whichever treatment leads across all risk tiers is guaranteed to improve recovery odds of any single patient.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.low",
+      "B.low"
+    ],
+    "headline": 3,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "low",
+      "label": "Low-risk patients"
+    },
+    {
+      "id": "high",
+      "label": "High-risk patients"
+    }
+  ],
+  "table": {
+    "A": {
+      "low": {
+        "passes": 136,
+        "size": 160
+      },
+      "high": {
+        "passes": 24,
+        "size": 40
+      }
+    },
+    "B": {
+      "low": {
+        "passes": 36,
+        "size": 40
+      },
+      "high": {
+        "passes": 104,
+        "size": 160
+      }
+    }
+  }
+}

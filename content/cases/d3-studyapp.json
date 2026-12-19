@@ -1,0 +1,71 @@
+{
+  "id": "d3-studyapp",
+  "kind": "test",
+  "story": {
+    "outlet": "EdTech Evidence Brief",
+    "draftHeadline": "Blogger pitch: 'Control arm beat Study-app arm across both quiz-completion tiers.'",
+    "context": "200 students were randomly assigned (100 to Study-app arm A, 100 to Control arm B) before a certification exam. The app nudged more practice quiz completion following randomization. A blogger broke out figures by quiz completion."
+  },
+  "programs": {
+    "A": "Study-app arm",
+    "B": "Control arm"
+  },
+  "commit": {
+    "question": "Check the table: which assigned arm led on exam pass rate overall across the randomized trial? Cite the valid row to judge the trial.",
+    "metric": "exam pass rate",
+    "metric_kind": "rate",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "post_assignment_split",
+    "claimToEvaluate": "Claim to check: 'Comparing arms within high-quiz and low-quiz rows gives a cleaner causal check than using overall trial counts.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 0,
+    "limitation": 2
+  },
+  "analysis": {
+    "pattern": "mediator",
+    "splitVariable": {
+      "label": "Completed at least 5 practice quizzes",
+      "postTreatment": true
+    }
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "high",
+      "label": "High completion"
+    },
+    {
+      "id": "low",
+      "label": "Low completion"
+    }
+  ],
+  "table": {
+    "A": {
+      "high": {
+        "passes": 63,
+        "size": 90
+      },
+      "low": {
+        "passes": 3,
+        "size": 10
+      }
+    },
+    "B": {
+      "high": {
+        "passes": 22,
+        "size": 30
+      },
+      "low": {
+        "passes": 23,
+        "size": 70
+      }
+    }
+  }
+}

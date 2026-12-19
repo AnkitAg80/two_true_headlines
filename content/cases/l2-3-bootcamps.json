@@ -1,0 +1,78 @@
+{
+  "id": "l2-3-bootcamps",
+  "kind": "build",
+  "story": {
+    "outlet": "Tech Career Weekly",
+    "draftHeadline": "DevWorks Studio beats CodeLab on total placement: 63.75% vs 56.25%.",
+    "context": "Build a hypothetical bootcamp table with locked totals and cohort sizes where DevWorks Studio (B) leads overall while CodeLab (A) leads across all background tiers."
+  },
+  "programs": {
+    "A": "CodeLab",
+    "B": "DevWorks Studio"
+  },
+  "commit": {
+    "question": "Check the table: which bootcamp led on placement rate across all background tiers? Cite the beginner row.",
+    "metric": "placement rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "beg",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Because one bootcamp leads across all background tiers, enrolling any single applicant there will raise their job odds.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.beg",
+      "B.beg"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal",
+    "build": {
+      "reachable": 441,
+      "wins": 46,
+      "min_swaps": 4
+    }
+  },
+  "min_swaps": 4,
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "exp",
+      "label": "Experienced"
+    },
+    {
+      "id": "beg",
+      "label": "Beginner"
+    }
+  ],
+  "start": {
+    "A": {
+      "exp": {
+        "passes": 12,
+        "size": 20
+      },
+      "beg": {
+        "passes": 33,
+        "size": 60
+      }
+    },
+    "B": {
+      "exp": {
+        "passes": 39,
+        "size": 60
+      },
+      "beg": {
+        "passes": 12,
+        "size": 20
+      }
+    }
+  },
+  "goal": {
+    "type": "reversal",
+    "winsEveryLevel": "A",
+    "winsOverall": "B"
+  }
+}

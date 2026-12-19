@@ -1,0 +1,90 @@
+{
+  "id": "l3-3-hospitals",
+  "kind": "build",
+  "story": {
+    "outlet": "National Clinical Times",
+    "draftHeadline": "Southbay General beats Harbor Med on total survival: 70% vs 50%.",
+    "context": "Build a hypothetical 3-tier hospital table with locked totals and acuity sizes where Southbay General (B) leads overall while Harbor Med (A) leads across all acuity tiers."
+  },
+  "programs": {
+    "A": "Harbor Med",
+    "B": "Southbay General"
+  },
+  "commit": {
+    "question": "Check the table: which hospital led on survival rate across all acuity tiers? Cite the severe-admission row.",
+    "metric": "survival rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "severe",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Because one hospital leads across all acuity tiers, sending any single incoming patient there will raise their survival odds.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.severe",
+      "B.severe"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal",
+    "build": {
+      "reachable": 287091,
+      "wins": 193,
+      "min_swaps": 7
+    }
+  },
+  "min_swaps": 7,
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "mild",
+      "label": "Mild"
+    },
+    {
+      "id": "mod",
+      "label": "Moderate"
+    },
+    {
+      "id": "severe",
+      "label": "Severe"
+    }
+  ],
+  "start": {
+    "A": {
+      "mild": {
+        "passes": 17,
+        "size": 20
+      },
+      "mod": {
+        "passes": 18,
+        "size": 30
+      },
+      "severe": {
+        "passes": 15,
+        "size": 50
+      }
+    },
+    "B": {
+      "mild": {
+        "passes": 44,
+        "size": 50
+      },
+      "mod": {
+        "passes": 19,
+        "size": 30
+      },
+      "severe": {
+        "passes": 7,
+        "size": 20
+      }
+    }
+  },
+  "goal": {
+    "type": "reversal",
+    "winsEveryLevel": "A",
+    "winsOverall": "B"
+  }
+}

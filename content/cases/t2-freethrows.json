@@ -1,0 +1,72 @@
+{
+  "id": "t2-freethrows",
+  "kind": "transfer",
+  "story": {
+    "outlet": "Varsity Sports Desk",
+    "draftHeadline": "Player P sank more free throws than Player Q over the season: 70 vs 60 made shots.",
+    "context": "Hypothetical season free-throw counts comparing Player P (A) and Player Q (B) across home and away arenas."
+  },
+  "programs": {
+    "A": "Player P",
+    "B": "Player Q"
+  },
+  "commit": {
+    "question": "Check the table: which player led on total made free throws across all season shots? Cite the matching row.",
+    "metric": "made free-throw total",
+    "metric_kind": "count",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "direct_descriptive",
+    "claimToEvaluate": "Claim to check: 'Even though the desk only wants to report who made more season free throws, the table counts alone cannot settle that tally.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 0,
+    "limitation": 3
+  },
+  "analysis": {
+    "pattern": "overall_correct",
+    "misleading_headline_ids": [
+      1,
+      2,
+      3
+    ]
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "home",
+      "label": "Home"
+    },
+    {
+      "id": "away",
+      "label": "Away"
+    }
+  ],
+  "table": {
+    "A": {
+      "home": {
+        "passes": 40,
+        "size": 50
+      },
+      "away": {
+        "passes": 30,
+        "size": 50
+      }
+    },
+    "B": {
+      "home": {
+        "passes": 35,
+        "size": 50
+      },
+      "away": {
+        "passes": 25,
+        "size": 50
+      }
+    }
+  }
+}

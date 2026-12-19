@@ -1,0 +1,78 @@
+{
+  "id": "l2-2-clinics",
+  "kind": "build",
+  "story": {
+    "outlet": "Regional Care Monitor",
+    "draftHeadline": "Oakridge Clinic beats Pine Clinic on total recovery: 77% vs 63%.",
+    "context": "Build a hypothetical clinic table with locked totals and intake counts where Oakridge Clinic (B) leads overall while Pine Clinic (A) leads across all risk tiers."
+  },
+  "programs": {
+    "A": "Pine Clinic",
+    "B": "Oakridge Clinic"
+  },
+  "commit": {
+    "question": "Check the table: which clinic led on recovery rate across all risk tiers? Cite the low-risk intake row.",
+    "metric": "recovery rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "low",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Because one clinic leads across all risk tiers, transferring any single patient there will improve their recovery.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.low",
+      "B.low"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal",
+    "build": {
+      "reachable": 441,
+      "wins": 28,
+      "min_swaps": 4
+    }
+  },
+  "min_swaps": 4,
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "low",
+      "label": "Low-risk intake"
+    },
+    {
+      "id": "high",
+      "label": "High-risk intake"
+    }
+  ],
+  "start": {
+    "A": {
+      "low": {
+        "passes": 15,
+        "size": 20
+      },
+      "high": {
+        "passes": 48,
+        "size": 80
+      }
+    },
+    "B": {
+      "low": {
+        "passes": 64,
+        "size": 80
+      },
+      "high": {
+        "passes": 13,
+        "size": 20
+      }
+    }
+  },
+  "goal": {
+    "type": "reversal",
+    "winsEveryLevel": "A",
+    "winsOverall": "B"
+  }
+}

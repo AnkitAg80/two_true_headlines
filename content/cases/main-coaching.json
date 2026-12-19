@@ -1,0 +1,100 @@
+{
+  "id": "main-coaching",
+  "kind": "build",
+  "story": {
+    "outlet": "The Westfield Courier",
+    "draftHeadline": "Centre B beats Centre A on total pass rate: 74% vs 66%.",
+    "context": "Build a hypothetical town with locked totals and class sizes where Centre B (B) leads overall while Centre A (A) leads across all entry tiers."
+  },
+  "programs": {
+    "A": "Centre A",
+    "B": "Centre B"
+  },
+  "commit": {
+    "question": "Check the table: which coaching centre led on pass rate across all entry tiers? Cite the weak-at-entry row.",
+    "metric": "pass rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "fnd",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Because one centre leads across all entry tiers, moving any single student there will raise their exam odds.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.fnd",
+      "B.fnd"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal",
+    "build": {
+      "reachable": 121,
+      "wins": 11,
+      "min_swaps": 2
+    }
+  },
+  "min_swaps": 2,
+  "controlEnd": {
+    "A": {
+      "adv": {
+        "passes": 9,
+        "size": 10
+      },
+      "fnd": {
+        "passes": 24,
+        "size": 40
+      }
+    },
+    "B": {
+      "adv": {
+        "passes": 32,
+        "size": 40
+      },
+      "fnd": {
+        "passes": 5,
+        "size": 10
+      }
+    }
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "adv",
+      "label": "Strong at entry"
+    },
+    {
+      "id": "fnd",
+      "label": "Weak at entry"
+    }
+  ],
+  "start": {
+    "A": {
+      "adv": {
+        "passes": 7,
+        "size": 10
+      },
+      "fnd": {
+        "passes": 26,
+        "size": 40
+      }
+    },
+    "B": {
+      "adv": {
+        "passes": 30,
+        "size": 40
+      },
+      "fnd": {
+        "passes": 7,
+        "size": 10
+      }
+    }
+  },
+  "goal": {
+    "type": "reversal",
+    "winsEveryLevel": "A",
+    "winsOverall": "B"
+  }
+}

@@ -1,6 +1,7 @@
 # Two True Headlines: Evaluation / Pilot Plan (DRAFT v0.4.1 — edited by agy)
 
 > **OVERRIDE (19 Dec, user decision):** [timeline.md](timeline.md) v0.4 is authoritative. Submission is on **20 Dec**, and the core pilot (pre → practice → post) runs the same day. If fewer than 8 people complete it, it becomes a usability study. The 48h delayed form stays open after submission (`study_close_at` is later than the submission snapshot), and retention is reported as **untested** at submission. Discrimination claims require the same-winner probes below to defeat the fitted shortcut.
+> **Primary outcome (revised 19 Dec):** headline + evidence (numbers) accuracy on **subgroup-scope** items, where the matched probes defeat every known shortcut (≤ binary chance). Comparison and limitation are readable from the question wording by design, so they are reported only as secondary *scope-reading* measures.
 
 > Status: v0.1 by Claude (19 Dec 2026); v0.2–v0.4 by agy (19 Dec 2026); v0.4.1 by agy (19 Dec 2026) — added matched same-winner subgroup probes `a3-trains` (Form A) and `b3-studios` (Form B) to test subgroup discrimination without rewarding blind reversal, updated core response count (`10`) and session time (`~28 min`), and aligned §6 release/snapshot notes with Claude's Dec 20 [timeline.md](timeline.md) (distinguishing Dec 20 submission snapshot from `study_close_at`).
 > Related: [levels.md](levels.md) · [content.md](content.md) · [architecture.md](architecture.md) · [data_model.md](data_model.md) · [verification.md](verification.md) · [timeline.md](timeline.md)

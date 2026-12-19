@@ -1,0 +1,122 @@
+import { fileURLToPath } from "node:url";
+import { openDatabase, type Db } from "./db.js";
+import { loadContentFromDisk, type LoadedContent } from "./content.js";
+import { engine as defaultEngine } from "./engine.js";
+import { silentLogger, type Logger } from "./util.js";
+import type { DemoRunBucket, EngineApi } from "./types.js";
+
+export interface RateLimitConfig {
+  windowMs: number;
+  max: number;
+}
+
+export interface ServerConfig {
+  /** SQLite path (`:memory:` for tests); a connection may be injected instead. */
+  dbPath?: string;
+  db?: Db;
+  /** Pre-loaded content pack (tests). Otherwise loaded from `contentDir`. */
+  content?: LoadedContent;
+  contentDir?: string;
+  adminToken?: string;
+  /** SHA-256 hex hashes of pre-issued invitation codes (hash-only allowlist). */
+  inviteHashes?: Iterable<string>;
+  now?: () => number;
+  /** Deterministic RNG for permutation tests (assignment, order, option display). */
+  rng?: () => number;
+  cookieSecure?: boolean;
+  logger?: Logger;
+  bodyLimitBytes?: number;
+  demoRunTtlMs?: number;
+  rateLimit?: RateLimitConfig | false;
+  sessionCreateRateLimit?: RateLimitConfig | false;
+  sessionCookieName?: string;
+  gameCookieName?: string;
+  demoCookieName?: string;
+  engine?: EngineApi;
+}
+
+/** In-memory state for anonymous demo runs (never persisted; lost on restart). */
+export interface DemoStore {
+  demo_sessions: Set<string>;
+  runs: Map<string, DemoRunBucket>;
+  receipts: Map<string, { digest: string; receipt_json: string }>;
+  run_requests: Map<string, { digest: string; response_json: string }>;
+}
+
+export interface AppContext {
+  db: Db;
+  content: LoadedContent;
+  engine: EngineApi;
+  config: Required<
+    Pick<
+      ServerConfig,
+      | "cookieSecure"
+      | "bodyLimitBytes"
+      | "demoRunTtlMs"
+      | "sessionCookieName"
+      | "gameCookieName"
+      | "demoCookieName"
+      | "rateLimit"
+      | "sessionCreateRateLimit"
+    >
+  > & {
+    adminToken: string | undefined;
+    logger: Logger;
+  };
+  inviteHashes: ReadonlySet<string>;
+  now: () => number;
+  rng: () => number;
+  demo: DemoStore;
+}
+
+function defaultContentDir(): string {
+  return fileURLToPath(new URL("../../content", import.meta.url));
+}
+
+export function createContext(config: ServerConfig = {}): AppContext {
+  let db: Db;
+  if (config.db) {
+    db = config.db;
+  } else {
+    db = openDatabase(config.dbPath ?? ":memory:");
+  }
+
+  const content = config.content ?? loadContentFromDisk(config.contentDir ?? defaultContentDir());
+  const inviteHashes = new Set<string>();
+  if (config.inviteHashes) {
+    for (const h of config.inviteHashes) inviteHashes.add(h);
+  } else if (process.env.TTH_INVITE_HASHES) {
+    for (const h of process.env.TTH_INVITE_HASHES.split(",")) {
+      const trimmed = h.trim();
+      if (trimmed) inviteHashes.add(trimmed);
+    }
+  }
+  const adminToken = config.adminToken ?? process.env.TTH_ADMIN_TOKEN;
+
+  return {
+    db,
+    content,
+    engine: config.engine ?? defaultEngine,
+    config: {
+      cookieSecure: config.cookieSecure ?? false,
+      bodyLimitBytes: config.bodyLimitBytes ?? 32 * 1024,
+      demoRunTtlMs: config.demoRunTtlMs ?? 2 * 60 * 60 * 1000,
+      sessionCookieName: config.sessionCookieName ?? "tth_session",
+      gameCookieName: config.gameCookieName ?? "tth_game",
+      demoCookieName: config.demoCookieName ?? "tth_demo",
+      rateLimit: config.rateLimit ?? { windowMs: 60_000, max: 600 },
+      sessionCreateRateLimit: config.sessionCreateRateLimit ?? { windowMs: 60_000, max: 60 },
+      adminToken: adminToken && adminToken.length > 0 ? adminToken : undefined,
+      logger: config.logger ?? silentLogger,
+    },
+    inviteHashes,
+    now: config.now ?? (() => Date.now()),
+    rng: config.rng ?? Math.random,
+    demo: {
+      demo_sessions: new Set<string>(),
+      runs: new Map<string, DemoRunBucket>(),
+      receipts: new Map<string, { digest: string; receipt_json: string }>(),
+      run_requests: new Map<string, { digest: string; response_json: string }>(),
+    },
+  };
+}

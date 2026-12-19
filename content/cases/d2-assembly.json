@@ -1,0 +1,72 @@
+{
+  "id": "d2-assembly",
+  "kind": "test",
+  "story": {
+    "outlet": "Manufacturing Daily",
+    "draftHeadline": "Weekly factory inspection report: 76% vs 68% overall.",
+    "context": "Hypothetical weekly inspection counts comparing Day Shift (A) and Night Shift (B) across standard and precision product lines."
+  },
+  "programs": {
+    "A": "Day Shift",
+    "B": "Night Shift"
+  },
+  "commit": {
+    "question": "Check the table: which factory shift had the higher inspection pass share across all checked units? Cite the matching row.",
+    "metric": "pass rate",
+    "metric_kind": "rate",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "direct_descriptive",
+    "claimToEvaluate": "Claim to check: 'Even though the plant only wants weekly overall inspection pass share, the table counts alone cannot settle that summary.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 0,
+    "limitation": 3
+  },
+  "analysis": {
+    "pattern": "overall_correct",
+    "misleading_headline_ids": [
+      1,
+      2,
+      3
+    ]
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "std",
+      "label": "Standard units"
+    },
+    {
+      "id": "prec",
+      "label": "Precision units"
+    }
+  ],
+  "table": {
+    "A": {
+      "std": {
+        "passes": 87,
+        "size": 100
+      },
+      "prec": {
+        "passes": 65,
+        "size": 100
+      }
+    },
+    "B": {
+      "std": {
+        "passes": 79,
+        "size": 100
+      },
+      "prec": {
+        "passes": 57,
+        "size": 100
+      }
+    }
+  }
+}

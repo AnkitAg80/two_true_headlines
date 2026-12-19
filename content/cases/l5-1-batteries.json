@@ -1,0 +1,67 @@
+{
+  "id": "l5-1-batteries",
+  "kind": "transfer",
+  "story": {
+    "outlet": "Tech Consumer Weekly",
+    "draftHeadline": "VoltCore Pack beats PeakCell on total five-year battery checks: 80% vs 70%.",
+    "context": "Hypothetical five-year battery records comparing VoltCore Pack (A) and PeakCell (B), categorized by regional climate zone logged before the installation."
+  },
+  "programs": {
+    "A": "VoltCore Pack",
+    "B": "PeakCell"
+  },
+  "commit": {
+    "question": "Check the table: which brand led on five-year pass share across all climate zones? Cite the climate zone where the overall leader had fewer packs.",
+    "metric": "five-year pass rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "cold",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Whichever brand leads across all climate zones is guaranteed to make any single owner's battery last five years.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.cold",
+      "B.cold"
+    ],
+    "headline": 3,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "mild",
+      "label": "Mild-climate routes"
+    },
+    {
+      "id": "cold",
+      "label": "Cold-climate routes"
+    }
+  ],
+  "table": {
+    "A": {
+      "mild": {
+        "passes": 102,
+        "size": 120
+      },
+      "cold": {
+        "passes": 18,
+        "size": 30
+      }
+    },
+    "B": {
+      "mild": {
+        "passes": 27,
+        "size": 30
+      },
+      "cold": {
+        "passes": 78,
+        "size": 120
+      }
+    }
+  }
+}

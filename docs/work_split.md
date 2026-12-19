@@ -11,6 +11,8 @@ User decisions: parallel build; the step-by-step "proceed" gate is waived for th
 6. Don't use git; Claude commits. TypeScript strict. No `any` in exported types. Exact fractions only; no floats in decisions.
 7. When a milestone is done: append to `logs/<you>.md`, then `hc send` the parent one line. (Codex: write the line at the end of `logs/codex.md`; your hc send fails.)
 
+> **19 Dec update:** agy is out of quota (resets 21 Dec). Its row (analysis/, content pass 2, persona walkthroughs) was reassigned to **opencode-3** (pane ce-opencode3, t3v). **Later on 19 Dec:** agy is back (user raised its limits; model is now Claude Sonnet 5.5). Final split: **opencode-3 owns analysis/**; **agy does content pass 2 and the persona walkthroughs** (it writes only `sim/results/personas*.md`).
+
 ## Assignments
 | Agent | Pane | Owns | Builds | Then |
 |---|---|---|---|---|

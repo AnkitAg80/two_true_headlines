@@ -1,0 +1,67 @@
+{
+  "id": "l1-3-shelters",
+  "kind": "transfer",
+  "story": {
+    "outlet": "City Pet Chronicle",
+    "draftHeadline": "Oakwood Shelter beats River Shelter on total 30-day adoptions: 83% vs 67%.",
+    "context": "Hypothetical 30-day adoption counts comparing Oakwood Shelter (A) and River Shelter (B), categorized by pet age logged at intake before the shelter admitted them."
+  },
+  "programs": {
+    "A": "Oakwood Shelter",
+    "B": "River Shelter"
+  },
+  "commit": {
+    "question": "Check the table: which shelter led on adoption share across all age tiers? Cite the age tier where the overall leader had fewer pets.",
+    "metric": "adoption rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "adult",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Whichever shelter leads across all age tiers is guaranteed to speed up adoption of any single pet moved there.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.adult",
+      "B.adult"
+    ],
+    "headline": 3,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "young",
+      "label": "Puppies and kittens"
+    },
+    {
+      "id": "adult",
+      "label": "Adult pets"
+    }
+  ],
+  "table": {
+    "A": {
+      "young": {
+        "passes": 72,
+        "size": 80
+      },
+      "adult": {
+        "passes": 11,
+        "size": 20
+      }
+    },
+    "B": {
+      "young": {
+        "passes": 19,
+        "size": 20
+      },
+      "adult": {
+        "passes": 48,
+        "size": 80
+      }
+    }
+  }
+}

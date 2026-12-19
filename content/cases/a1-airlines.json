@@ -1,0 +1,67 @@
+{
+  "id": "a1-airlines",
+  "kind": "test",
+  "story": {
+    "outlet": "The Metro Flyer",
+    "draftHeadline": "Monthly airline punctuality report: 85% vs 75% overall.",
+    "context": "Hypothetical monthly arrival counts comparing AirPeak (A) and SkyLine Air (B), categorized by route weather logged before the flight departed."
+  },
+  "programs": {
+    "A": "AirPeak",
+    "B": "SkyLine Air"
+  },
+  "commit": {
+    "question": "Check the table: which airline had the higher on-time share across all weather tiers? Cite the weather tier where the overall leader had more flights.",
+    "metric": "on-time rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "clear",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Whichever airline leads across all weather tiers is guaranteed to help any single traveller arrive on time.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.clear",
+      "B.clear"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "storm",
+      "label": "Storm-prone hubs"
+    },
+    {
+      "id": "clear",
+      "label": "Clear-weather hubs"
+    }
+  ],
+  "table": {
+    "A": {
+      "storm": {
+        "passes": 56,
+        "size": 80
+      },
+      "clear": {
+        "passes": 19,
+        "size": 20
+      }
+    },
+    "B": {
+      "storm": {
+        "passes": 13,
+        "size": 20
+      },
+      "clear": {
+        "passes": 72,
+        "size": 80
+      }
+    }
+  }
+}

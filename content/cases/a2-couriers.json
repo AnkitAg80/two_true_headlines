@@ -1,0 +1,72 @@
+{
+  "id": "a2-couriers",
+  "kind": "test",
+  "story": {
+    "outlet": "City Business Weekly",
+    "draftHeadline": "Monthly courier delivery report: 82% vs 74% overall.",
+    "context": "Hypothetical monthly delivery counts comparing SwiftBox (A) and RapidRun (B) across weekday and weekend shifts."
+  },
+  "programs": {
+    "A": "SwiftBox",
+    "B": "RapidRun"
+  },
+  "commit": {
+    "question": "Check the table: which courier had the higher on-time delivery share across all monthly orders? Cite the matching row.",
+    "metric": "delivery rate",
+    "metric_kind": "rate",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "direct_descriptive",
+    "claimToEvaluate": "Claim to check: 'Even though the shop only wants monthly overall on-time delivery share, the table counts alone cannot settle that summary.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 0,
+    "limitation": 3
+  },
+  "analysis": {
+    "pattern": "overall_correct",
+    "misleading_headline_ids": [
+      1,
+      2,
+      3
+    ]
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "weekday",
+      "label": "Weekday"
+    },
+    {
+      "id": "weekend",
+      "label": "Weekend"
+    }
+  ],
+  "table": {
+    "A": {
+      "weekday": {
+        "passes": 44,
+        "size": 50
+      },
+      "weekend": {
+        "passes": 38,
+        "size": 50
+      }
+    },
+    "B": {
+      "weekday": {
+        "passes": 40,
+        "size": 50
+      },
+      "weekend": {
+        "passes": 34,
+        "size": 50
+      }
+    }
+  }
+}

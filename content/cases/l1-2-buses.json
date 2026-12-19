@@ -1,0 +1,67 @@
+{
+  "id": "l1-2-buses",
+  "kind": "transfer",
+  "story": {
+    "outlet": "Metro Transit Gazette",
+    "draftHeadline": "Green Line beats Blue Line on weekly on-time share: 90% vs 80%.",
+    "context": "Hypothetical weekly arrival records comparing Blue Line (A) and Green Line (B) across two schedule tiers."
+  },
+  "programs": {
+    "A": "Blue Line",
+    "B": "Green Line"
+  },
+  "commit": {
+    "question": "Check the table: which bus line led on on-time share across all schedule tiers? Cite the schedule tier with the lower on-time rates.",
+    "metric": "on-time rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "peak",
+    "limitation_rationale": "direct_descriptive",
+    "claimToEvaluate": "Claim to check: 'Even if the agency only wants to report weekly on-time share, these recorded counts still leave that summary unresolved.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.peak",
+      "B.peak"
+    ],
+    "headline": 3,
+    "limitation": 3
+  },
+  "analysis": {
+    "pattern": "consistent_winner"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "peak",
+      "label": "Peak-hour trips"
+    },
+    {
+      "id": "offpeak",
+      "label": "Off-peak trips"
+    }
+  ],
+  "table": {
+    "A": {
+      "peak": {
+        "passes": 36,
+        "size": 50
+      },
+      "offpeak": {
+        "passes": 44,
+        "size": 50
+      }
+    },
+    "B": {
+      "peak": {
+        "passes": 41,
+        "size": 50
+      },
+      "offpeak": {
+        "passes": 49,
+        "size": 50
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "id": "l3-2-tutors",
+  "kind": "build",
+  "story": {
+    "outlet": "Metro Learning Ledger",
+    "draftHeadline": "BrightPath Tutors beats Apex Tutors on total pass rate: 74.3% vs 51.4%.",
+    "context": "Build a hypothetical 3-tier tutoring table with locked totals and band sizes where BrightPath Tutors (B) leads overall while Apex Tutors (A) leads across all baseline bands."
+  },
+  "programs": {
+    "A": "Apex Tutors",
+    "B": "BrightPath Tutors"
+  },
+  "commit": {
+    "question": "Check the table: which tutoring service led on pass rate across all baseline bands? Cite the strong-entrant row.",
+    "metric": "pass rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "strong",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Because one tutoring service leads across all baseline bands, switching any single learner there will raise their exam score.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.strong",
+      "B.strong"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal",
+    "build": {
+      "reachable": 35574,
+      "wins": 113,
+      "min_swaps": 6
+    }
+  },
+  "min_swaps": 6,
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "strong",
+      "label": "Strong"
+    },
+    {
+      "id": "mid",
+      "label": "Middle"
+    },
+    {
+      "id": "weak",
+      "label": "Weak"
+    }
+  ],
+  "start": {
+    "A": {
+      "strong": {
+        "passes": 8,
+        "size": 10
+      },
+      "mid": {
+        "passes": 12,
+        "size": 20
+      },
+      "weak": {
+        "passes": 16,
+        "size": 40
+      }
+    },
+    "B": {
+      "strong": {
+        "passes": 34,
+        "size": 40
+      },
+      "mid": {
+        "passes": 13,
+        "size": 20
+      },
+      "weak": {
+        "passes": 5,
+        "size": 10
+      }
+    }
+  },
+  "goal": {
+    "type": "reversal",
+    "winsEveryLevel": "A",
+    "winsOverall": "B"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "id": "t1-hospitals",
+  "kind": "transfer",
+  "story": {
+    "outlet": "County Health Watch",
+    "draftHeadline": "Hospital Y beats Hospital X on total survival: 85.9% vs 73.3%.",
+    "context": "Hypothetical quarterly survival counts comparing Hospital X (A) and Hospital Y (B), categorized by incoming patient severity logged at admission before the hospital treated them."
+  },
+  "programs": {
+    "A": "Hospital X",
+    "B": "Hospital Y"
+  },
+  "commit": {
+    "question": "Check the table: which hospital led on survival across all severity tiers? Cite the severity tier where the overall leader had more admissions.",
+    "metric": "survival rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "mild",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Whichever hospital leads across all severity tiers is guaranteed to raise survival odds of any single incoming patient.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.mild",
+      "B.mild"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "mild",
+      "label": "Mild"
+    },
+    {
+      "id": "severe",
+      "label": "Severe"
+    }
+  ],
+  "table": {
+    "A": {
+      "mild": {
+        "passes": 190,
+        "size": 200
+      },
+      "severe": {
+        "passes": 30,
+        "size": 100
+      }
+    },
+    "B": {
+      "mild": {
+        "passes": 270,
+        "size": 300
+      },
+      "severe": {
+        "passes": 5,
+        "size": 20
+      }
+    }
+  }
+}

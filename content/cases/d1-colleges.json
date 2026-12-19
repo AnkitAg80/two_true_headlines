@@ -1,0 +1,67 @@
+{
+  "id": "d1-colleges",
+  "kind": "test",
+  "story": {
+    "outlet": "State Higher-Ed Monitor",
+    "draftHeadline": "Graduate job placement report: 80.0% vs 69.6% overall.",
+    "context": "Hypothetical 6-month job-placement counts comparing Cedar College (A) and Maple College (B), categorized by degree field declared years before the class graduated."
+  },
+  "programs": {
+    "A": "Cedar College",
+    "B": "Maple College"
+  },
+  "commit": {
+    "question": "Check the table: which college had the higher placement share across all degree fields? Cite the degree field where the overall leader had fewer graduates.",
+    "metric": "placement rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "hum",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Whichever college leads across all degree fields is guaranteed to improve job odds of any single graduate.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.hum",
+      "B.hum"
+    ],
+    "headline": 3,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "eng",
+      "label": "Engineering"
+    },
+    {
+      "id": "hum",
+      "label": "Humanities"
+    }
+  ],
+  "table": {
+    "A": {
+      "eng": {
+        "passes": 86,
+        "size": 100
+      },
+      "hum": {
+        "passes": 14,
+        "size": 25
+      }
+    },
+    "B": {
+      "eng": {
+        "passes": 23,
+        "size": 25
+      },
+      "hum": {
+        "passes": 64,
+        "size": 100
+      }
+    }
+  }
+}

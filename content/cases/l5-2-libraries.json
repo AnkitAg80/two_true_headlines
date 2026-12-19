@@ -1,0 +1,67 @@
+{
+  "id": "l5-2-libraries",
+  "kind": "transfer",
+  "story": {
+    "outlet": "Civic Data Review",
+    "draftHeadline": "Monthly library on-time return audit shows a 10-point gap: 82.5% vs 72.5%.",
+    "context": "Hypothetical monthly return counts comparing Midtown Branch (A) and Harbor Branch (B) across print books and media items."
+  },
+  "programs": {
+    "A": "Midtown Branch",
+    "B": "Harbor Branch"
+  },
+  "commit": {
+    "question": "Check the table: which library branch had the higher on-time return share across all monthly loans? Cite the matching row.",
+    "metric": "return rate",
+    "metric_kind": "rate",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "direct_descriptive",
+    "claimToEvaluate": "Claim to check: 'Even though the director only wants monthly overall on-time return share, the table counts alone cannot settle that summary.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 0,
+    "limitation": 3
+  },
+  "analysis": {
+    "pattern": "overall_correct"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "print",
+      "label": "Print books"
+    },
+    {
+      "id": "media",
+      "label": "Audio and media"
+    }
+  ],
+  "table": {
+    "A": {
+      "print": {
+        "passes": 54,
+        "size": 60
+      },
+      "media": {
+        "passes": 45,
+        "size": 60
+      }
+    },
+    "B": {
+      "print": {
+        "passes": 48,
+        "size": 60
+      },
+      "media": {
+        "passes": 39,
+        "size": 60
+      }
+    }
+  }
+}

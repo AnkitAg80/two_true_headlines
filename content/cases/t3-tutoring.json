@@ -1,0 +1,71 @@
+{
+  "id": "t3-tutoring",
+  "kind": "transfer",
+  "story": {
+    "outlet": "University Teaching Review",
+    "draftHeadline": "Columnist pitch: 'Control arm beat Tutored arm across both revision-attendance tiers.'",
+    "context": "200 students were randomly assigned (100 to Tutored arm A, 100 to Control arm B) at term start. Tutoring increased weekly revision attendance once term began. A columnist broke out figures by revision attendance."
+  },
+  "programs": {
+    "A": "Tutored arm",
+    "B": "Control arm"
+  },
+  "commit": {
+    "question": "Check the table: which assigned arm led on exam pass rate overall across the randomized trial? Cite the valid row to judge the trial.",
+    "metric": "exam pass rate",
+    "metric_kind": "rate",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "post_assignment_split",
+    "claimToEvaluate": "Claim to check: 'Comparing arms within high-attendance and low-attendance rows gives a cleaner causal check than using overall trial counts.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 0,
+    "limitation": 2
+  },
+  "analysis": {
+    "pattern": "mediator",
+    "splitVariable": {
+      "label": "Attended at least 80 percent of revision sessions",
+      "postTreatment": true
+    }
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "high",
+      "label": "High attendance"
+    },
+    {
+      "id": "low",
+      "label": "Low attendance"
+    }
+  ],
+  "table": {
+    "A": {
+      "high": {
+        "passes": 60,
+        "size": 80
+      },
+      "low": {
+        "passes": 8,
+        "size": 20
+      }
+    },
+    "B": {
+      "high": {
+        "passes": 23,
+        "size": 30
+      },
+      "low": {
+        "passes": 29,
+        "size": 70
+      }
+    }
+  }
+}

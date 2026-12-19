@@ -1,0 +1,72 @@
+{
+  "id": "b2-courses",
+  "kind": "test",
+  "story": {
+    "outlet": "Campus Tech Ledger",
+    "draftHeadline": "Term online course report: 78% vs 70% overall.",
+    "context": "Hypothetical term completion counts comparing Course North (A) and Course South (B) across full-time and part-time tracks."
+  },
+  "programs": {
+    "A": "Course North",
+    "B": "Course South"
+  },
+  "commit": {
+    "question": "Check the table: which online course had the higher completion share across all enrolled learners? Cite the matching row.",
+    "metric": "completion rate",
+    "metric_kind": "rate",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "direct_descriptive",
+    "claimToEvaluate": "Claim to check: 'Even though the coordinator only wants term-wide overall completion share, the table counts alone cannot settle that summary.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 1,
+    "limitation": 3
+  },
+  "analysis": {
+    "pattern": "overall_correct",
+    "misleading_headline_ids": [
+      0,
+      2,
+      3
+    ]
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "full",
+      "label": "Full-time"
+    },
+    {
+      "id": "part",
+      "label": "Part-time"
+    }
+  ],
+  "table": {
+    "A": {
+      "full": {
+        "passes": 57,
+        "size": 75
+      },
+      "part": {
+        "passes": 48,
+        "size": 75
+      }
+    },
+    "B": {
+      "full": {
+        "passes": 63,
+        "size": 75
+      },
+      "part": {
+        "passes": 54,
+        "size": 75
+      }
+    }
+  }
+}

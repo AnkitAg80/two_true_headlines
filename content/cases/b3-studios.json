@@ -1,0 +1,67 @@
+{
+  "id": "b3-studios",
+  "kind": "test",
+  "story": {
+    "outlet": "Skills Training Digest",
+    "draftHeadline": "Term workshop certification report: 79% vs 69% overall.",
+    "context": "Hypothetical term certification counts comparing North Studio (A) and South Studio (B), categorized by session slot logged before the class started."
+  },
+  "programs": {
+    "A": "North Studio",
+    "B": "South Studio"
+  },
+  "commit": {
+    "question": "Check the table: which studio had the higher certification share across all session slots? Cite the session slot where the overall leader had more learners.",
+    "metric": "certification rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "evening",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Whichever studio leads across all session slots is guaranteed to improve certification odds of any single learner.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.evening",
+      "B.evening"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "consistent_winner"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "evening",
+      "label": "Evening sessions"
+    },
+    {
+      "id": "morning",
+      "label": "Morning sessions"
+    }
+  ],
+  "table": {
+    "A": {
+      "evening": {
+        "passes": 120,
+        "size": 150
+      },
+      "morning": {
+        "passes": 38,
+        "size": 50
+      }
+    },
+    "B": {
+      "evening": {
+        "passes": 36,
+        "size": 50
+      },
+      "morning": {
+        "passes": 102,
+        "size": 150
+      }
+    }
+  }
+}

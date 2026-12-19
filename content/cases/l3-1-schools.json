@@ -1,0 +1,90 @@
+{
+  "id": "l3-1-schools",
+  "kind": "build",
+  "story": {
+    "outlet": "County Schools Press",
+    "draftHeadline": "Meadowbrook High beats Crest High on total pass rate: 74% vs 50%.",
+    "context": "Build a hypothetical 3-tier school table with locked totals and band sizes where Meadowbrook High (B) leads overall while Crest High (A) leads across all entry bands."
+  },
+  "programs": {
+    "A": "Crest High",
+    "B": "Meadowbrook High"
+  },
+  "commit": {
+    "question": "Check the table: which school led on pass rate across all entry bands? Cite the middle-band row.",
+    "metric": "pass rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "mid",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Because one school leads across all entry bands, moving any single pupil there will boost their exam chance.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.mid",
+      "B.mid"
+    ],
+    "headline": 2,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "reversal",
+    "build": {
+      "reachable": 82522,
+      "wins": 597,
+      "min_swaps": 5
+    }
+  },
+  "min_swaps": 5,
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "strong",
+      "label": "Strong"
+    },
+    {
+      "id": "mid",
+      "label": "Middle"
+    },
+    {
+      "id": "weak",
+      "label": "Weak"
+    }
+  ],
+  "start": {
+    "A": {
+      "strong": {
+        "passes": 8,
+        "size": 10
+      },
+      "mid": {
+        "passes": 18,
+        "size": 30
+      },
+      "weak": {
+        "passes": 24,
+        "size": 60
+      }
+    },
+    "B": {
+      "strong": {
+        "passes": 50,
+        "size": 60
+      },
+      "mid": {
+        "passes": 19,
+        "size": 30
+      },
+      "weak": {
+        "passes": 5,
+        "size": 10
+      }
+    }
+  },
+  "goal": {
+    "type": "reversal",
+    "winsEveryLevel": "A",
+    "winsOverall": "B"
+  }
+}

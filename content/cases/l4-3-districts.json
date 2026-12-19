@@ -1,0 +1,67 @@
+{
+  "id": "l4-3-districts",
+  "kind": "transfer",
+  "story": {
+    "outlet": "State Education Ledger",
+    "draftHeadline": "State summary pitch: 'Senior graduation shows a 10-point gap across districts: 85% vs 75%.'",
+    "context": "Hypothetical senior graduation counts comparing West District (A) and Eastside District (B), 200 seniors per district, across honors and general tracks."
+  },
+  "programs": {
+    "A": "West District",
+    "B": "Eastside District"
+  },
+  "commit": {
+    "question": "Check the table: which district had the higher graduation share across all enrolled seniors to guide whole-district diploma printing? Cite the row answering that whole-district budget scope.",
+    "metric": "graduation rate",
+    "metric_kind": "rate",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "composition_weights",
+    "claimToEvaluate": "Claim to check: 'Because one district has the higher overall graduation rate, that district must also outperform its rival across both academic tracks.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 1,
+    "limitation": 1
+  },
+  "analysis": {
+    "pattern": "reversal"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "honors",
+      "label": "Honors track"
+    },
+    {
+      "id": "general",
+      "label": "General track"
+    }
+  ],
+  "table": {
+    "A": {
+      "honors": {
+        "passes": 38,
+        "size": 40
+      },
+      "general": {
+        "passes": 112,
+        "size": 160
+      }
+    },
+    "B": {
+      "honors": {
+        "passes": 144,
+        "size": 160
+      },
+      "general": {
+        "passes": 26,
+        "size": 40
+      }
+    }
+  }
+}

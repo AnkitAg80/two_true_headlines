@@ -1,0 +1,71 @@
+{
+  "id": "l5-3-reminders",
+  "kind": "transfer",
+  "story": {
+    "outlet": "Public Health Dispatch",
+    "draftHeadline": "Commentator pitch: 'No-SMS arm beat SMS-reminder arm across both online-confirmation tiers.'",
+    "context": "200 patients were randomly assigned (100 to No-SMS arm A, 100 to SMS-reminder arm B) before annual checkups. Reminders prompted more online confirmations following randomization. A commentator broke out attendance by online confirmation."
+  },
+  "programs": {
+    "A": "No-SMS arm",
+    "B": "SMS-reminder arm"
+  },
+  "commit": {
+    "question": "Check the table: which assigned arm led on checkup rate overall across the randomized trial? Cite the valid row to judge the trial.",
+    "metric": "checkup rate",
+    "metric_kind": "rate",
+    "scope": "overall",
+    "focal_row": null,
+    "limitation_rationale": "post_assignment_split",
+    "claimToEvaluate": "Claim to check: 'Comparing arms within confirmed and unconfirmed rows gives a cleaner causal check than using overall trial counts.'"
+  },
+  "answerKey": {
+    "comparison": "overall",
+    "numbers": [
+      "A.overall",
+      "B.overall"
+    ],
+    "headline": 1,
+    "limitation": 2
+  },
+  "analysis": {
+    "pattern": "mediator",
+    "splitVariable": {
+      "label": "Confirmed appointment online",
+      "postTreatment": true
+    }
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "confirmed",
+      "label": "Confirmed online"
+    },
+    {
+      "id": "unconfirmed",
+      "label": "Did not confirm"
+    }
+  ],
+  "table": {
+    "A": {
+      "confirmed": {
+        "passes": 28,
+        "size": 30
+      },
+      "unconfirmed": {
+        "passes": 35,
+        "size": 70
+      }
+    },
+    "B": {
+      "confirmed": {
+        "passes": 72,
+        "size": 80
+      },
+      "unconfirmed": {
+        "passes": 9,
+        "size": 20
+      }
+    }
+  }
+}

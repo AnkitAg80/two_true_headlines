@@ -1,0 +1,67 @@
+{
+  "id": "a3-trains",
+  "kind": "test",
+  "story": {
+    "outlet": "Regional Rail Monitor",
+    "draftHeadline": "Monthly rail punctuality report: 87% vs 77% overall.",
+    "context": "Hypothetical monthly arrival counts comparing Coastal Rail (A) and Valley Rail (B), categorized by service tier logged before the train departed."
+  },
+  "programs": {
+    "A": "Coastal Rail",
+    "B": "Valley Rail"
+  },
+  "commit": {
+    "question": "Check the table: which rail line had the higher on-time share across all service tiers? Cite the service tier where the overall leader had more runs.",
+    "metric": "on-time rate",
+    "metric_kind": "rate",
+    "scope": "by_level",
+    "focal_row": "local",
+    "limitation_rationale": "individual_observational",
+    "claimToEvaluate": "Claim to check: 'Whichever rail line leads across all service tiers is guaranteed to help any single rider arrive on time.'"
+  },
+  "answerKey": {
+    "comparison": "by_level",
+    "numbers": [
+      "A.local",
+      "B.local"
+    ],
+    "headline": 3,
+    "limitation": 0
+  },
+  "analysis": {
+    "pattern": "consistent_winner"
+  },
+  "hypothetical": true,
+  "levels": [
+    {
+      "id": "express",
+      "label": "Express runs"
+    },
+    {
+      "id": "local",
+      "label": "Local runs"
+    }
+  ],
+  "table": {
+    "A": {
+      "express": {
+        "passes": 57,
+        "size": 75
+      },
+      "local": {
+        "passes": 20,
+        "size": 25
+      }
+    },
+    "B": {
+      "express": {
+        "passes": 21,
+        "size": 25
+      },
+      "local": {
+        "passes": 66,
+        "size": 75
+      }
+    }
+  }
+}
