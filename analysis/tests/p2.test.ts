@@ -191,8 +191,8 @@ function buildSynthDataset(specs: readonly SynthParticipantSpec[]): {
     expRows.push(
       makeRow(p, "post", postForm, postForm === "A" ? "a3-trains" : "b3-studios", postS, { rev: 0, oc: 0, med: 0, faElig: false }, {
         comp: postS.comp,
-        nums: postSub.nums ? postS.nums : postSub.wrongN,
-        hl: postSub.hl ? postS.hl : postSub.wrongH,
+        nums: postSub.nums ? postS.nums : postS.wrongN,
+        hl: postSub.hl ? postS.hl : postS.wrongH,
         lim: postS.lim,
       }),
     );
