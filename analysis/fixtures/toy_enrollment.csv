@@ -1,0 +1,7 @@
+session_id,condition,form_order,content_version,protocol_version,snapshot_at,status,main_deadline_at,incomplete_at,incomplete_reason,post_done_at,delayed_done_at,accepted_count
+S01,editor,A_B,0.4.2,1,2026-12-27T23:45:00.000Z,complete,2026-12-20T15:10:00.000Z,,,2026-12-20T15:25:00.000Z,2026-12-22T17:33:00.000Z,13
+S02,editor,B_A,0.4.2,1,2026-12-27T23:45:00.000Z,delayed_missing,2026-12-20T16:10:00.000Z,,,2026-12-20T16:28:00.000Z,,10
+S03,editor,A_B,0.4.2,1,2026-12-27T23:45:00.000Z,incomplete,2026-12-20T17:10:00.000Z,2026-12-20T17:10:00.000Z,main_timeout,,,3
+S04,worked_example,A_B,0.4.2,1,2026-12-27T23:45:00.000Z,complete,2026-12-20T18:10:00.000Z,,,2026-12-20T18:20:00.000Z,2026-12-22T18:58:00.000Z,13
+S05,worked_example,B_A,0.4.2,1,2026-12-27T23:45:00.000Z,complete,2026-12-20T19:10:00.000Z,,,2026-12-20T19:22:00.000Z,2026-12-22T20:30:00.000Z,13
+S06,worked_example,B_A,0.4.2,1,2026-12-27T23:45:00.000Z,incomplete,,2026-12-27T23:45:00.000Z,core_incomplete,,,0

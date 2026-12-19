@@ -87,6 +87,21 @@ export interface ParticipantTrajectory {
   readonly acceptedCount: number;
   readonly isCoreCompleter: boolean;
   readonly isDelayedCompleter: boolean;
+  // Primary outcome (docs/evaluation.md 19 Dec override):
+  // subgroup-scope headline + numbers accuracy (a1+a3 on Form A, b1+b3 on Form B; 0-4 per form)
+  readonly preSubgroupHnScore: number | null;
+  readonly postSubgroupHnScore: number | null;
+  readonly subgroupHnGain: number | null;
+  readonly preSubgroupHeadlineScore: number | null;
+  readonly postSubgroupHeadlineScore: number | null;
+  readonly preSubgroupNumbersScore: number | null;
+  readonly postSubgroupNumbersScore: number | null;
+  readonly delayedSubgroupHnScore: number | null;
+  // Secondary scope-reading measure (comparison + limitation across all 3 form items; 0-6 per form)
+  readonly preScopeReadingScore: number | null;
+  readonly postScopeReadingScore: number | null;
+  readonly delayedScopeReadingScore: number | null;
+  // Secondary item-level / total scores
   readonly preReversalScore: number | null;
   readonly postReversalScore: number | null;
   readonly reversalGain: number | null;
@@ -126,6 +141,21 @@ export interface ArmSummary {
   readonly coreIncomplete: number;
   readonly zeroResponseEnrolled: number;
   readonly delayedReturnRate: RateMetric;
+  // Primary outcome: subgroup-scope headline + numbers (0-4 per form)
+  readonly meanPreSubgroupHn: Frac | null;
+  readonly meanPostSubgroupHn: Frac | null;
+  readonly meanSubgroupHnGain: Frac | null;
+  readonly subgroupHnGainCi95: BootstrapInterval | null;
+  readonly meanPreSubgroupHeadline: Frac | null;
+  readonly meanPostSubgroupHeadline: Frac | null;
+  readonly meanPreSubgroupNumbers: Frac | null;
+  readonly meanPostSubgroupNumbers: Frac | null;
+  readonly delayedSubgroupHnMean: Frac | null;
+  // Secondary scope-reading measure (comparison + limitation, 0-6 per form)
+  readonly meanPreScopeReading: Frac | null;
+  readonly meanPostScopeReading: Frac | null;
+  readonly meanDelayedScopeReading: Frac | null;
+  // Secondary reversal / same-winner / false-alarm / mediator / process metrics
   readonly meanPreReversal: Frac | null;
   readonly meanPostReversal: Frac | null;
   readonly meanReversalGain: Frac | null;
@@ -148,14 +178,20 @@ export interface ArmSummary {
 }
 
 export interface DecisionFlags {
+  readonly primaryOutcome: "subgroup_scope_headline_numbers";
   readonly underpoweredCore: boolean;
   readonly coreCompletersTotal: number;
   readonly delayedCompletersTotal: number;
   readonly overallDelayedReturnRate: RateMetric;
   readonly delayedRetentionUntested: boolean;
+  // Primary comparison (subgroup-scope headline + numbers gain: editor - worked_example)
   readonly noEditorAdvantage: boolean | null;
   readonly editorMinusControlGain: Frac | null;
   readonly editorMinusControlGainCi95: BootstrapInterval | null;
+  // Secondary reversal total-score comparison (editor - worked_example)
+  readonly noEditorReversalAdvantage: boolean | null;
+  readonly editorMinusControlReversalGain: Frac | null;
+  readonly editorMinusControlReversalGainCi95: BootstrapInterval | null;
   readonly learnedBlindSuspicion: boolean | null;
   readonly editorFalseAlarmDelta: Frac | null;
   readonly timeOnTaskConfound: boolean | null;

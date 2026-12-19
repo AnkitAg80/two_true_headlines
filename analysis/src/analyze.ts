@@ -475,8 +475,13 @@ export function parseEnrollmentCsv(csvText: string): readonly ParsedEnrollment[]
       if (postDoneMs !== null || delayedDoneMs !== null) {
         fail(`${where}: incomplete session cannot have post_done_at or delayed_done_at`);
       }
-      if (reason === "main_timeout" && mainDeadlineMs === null) {
-        fail(`${where}: main_timeout session requires main_deadline_at`);
+      if (reason === "main_timeout") {
+        if (mainDeadlineMs === null) {
+          fail(`${where}: main_timeout session requires main_deadline_at`);
+        }
+        if (incompleteMs !== mainDeadlineMs) {
+          fail(`${where}: main_timeout incomplete_at must equal main_deadline_at`);
+        }
       }
       if (incompleteMs > snapMs) fail(`${where}: incomplete_at cannot be after snapshot_at`);
     } else {
@@ -500,6 +505,9 @@ export function parseEnrollmentCsv(csvText: string): readonly ParsedEnrollment[]
       }
       if (status === "waiting" && postDoneMs !== null && snapMs >= postDoneMs + FORTY_EIGHT_HOURS_MS) {
         fail(`${where}: waiting requires snapshot_at before post_done_at + 48 hours`);
+      }
+      if (status === "active" && postDoneMs !== null && snapMs < postDoneMs + FORTY_EIGHT_HOURS_MS) {
+        fail(`${where}: active session after post_done_at requires snapshot_at at or after post_done_at + 48 hours`);
       }
       if (
         (status === "delayed_missing" || status === "complete") &&
@@ -860,6 +868,50 @@ function buildTrajectories(
         ? postReversalScore - preReversalScore
         : null;
 
+    // Primary outcome (docs/evaluation.md 19 Dec override):
+    // subgroup-scope headline + numbers accuracy (a1+a3 or b1+b3, 0-4 per form)
+    const preSubgroupHeadlineScore =
+      preRev !== undefined && preSubgroup !== undefined
+        ? preRev.score_headline + preSubgroup.score_headline
+        : null;
+    const postSubgroupHeadlineScore =
+      postRev !== undefined && postSubgroup !== undefined
+        ? postRev.score_headline + postSubgroup.score_headline
+        : null;
+    const preSubgroupNumbersScore =
+      preRev !== undefined && preSubgroup !== undefined
+        ? preRev.score_numbers + preSubgroup.score_numbers
+        : null;
+    const postSubgroupNumbersScore =
+      postRev !== undefined && postSubgroup !== undefined
+        ? postRev.score_numbers + postSubgroup.score_numbers
+        : null;
+    const preSubgroupHnScore =
+      preSubgroupHeadlineScore !== null && preSubgroupNumbersScore !== null
+        ? preSubgroupHeadlineScore + preSubgroupNumbersScore
+        : null;
+    const postSubgroupHnScore =
+      postSubgroupHeadlineScore !== null && postSubgroupNumbersScore !== null
+        ? postSubgroupHeadlineScore + postSubgroupNumbersScore
+        : null;
+    const subgroupHnGain =
+      preSubgroupHnScore !== null && postSubgroupHnScore !== null
+        ? postSubgroupHnScore - preSubgroupHnScore
+        : null;
+    const delayedSubgroupHnScore =
+      delayedReversal !== undefined
+        ? delayedReversal.score_headline + delayedReversal.score_numbers
+        : null;
+
+    // Secondary scope-reading measure (comparison + limitation across all 3 form items, 0-6 per form)
+    const scopeReadingSum = (items: readonly (ExportRow | undefined)[]): number | null => {
+      if (items.length !== 3 || items.some((x) => x === undefined)) return null;
+      return items.reduce((acc, x) => acc + x!.score_comparison + x!.score_limitation, 0);
+    };
+    const preScopeReadingScore = scopeReadingSum([preRev, preOverall, preSubgroup]);
+    const postScopeReadingScore = scopeReadingSum([postRev, postOverall, postSubgroup]);
+    const delayedScopeReadingScore = scopeReadingSum([delayedReversal, delayedOverall, delayedMediator]);
+
     const delayedRows = phaseRows("delayed");
     const hoursSincePost = delayedRows.length > 0 ? (delayedRows[0]!.hours_since_post ?? null) : null;
     const isCoreCompleter = e.status !== "incomplete" && e.post_done_at !== null;
@@ -875,6 +927,17 @@ function buildTrajectories(
       acceptedCount: e.accepted_count,
       isCoreCompleter,
       isDelayedCompleter,
+      preSubgroupHnScore,
+      postSubgroupHnScore,
+      subgroupHnGain,
+      preSubgroupHeadlineScore,
+      postSubgroupHeadlineScore,
+      preSubgroupNumbersScore,
+      postSubgroupNumbersScore,
+      delayedSubgroupHnScore,
+      preScopeReadingScore,
+      postScopeReadingScore,
+      delayedScopeReadingScore,
       preReversalScore,
       postReversalScore,
       reversalGain,
@@ -932,17 +995,29 @@ function summarizeArm(
   all: readonly ParticipantTrajectory[],
   seed: number,
   resamples: number,
-): { summary: ArmSummary; gains: readonly Frac[]; gainValues: readonly number[] } {
+): {
+  summary: ArmSummary;
+  primaryGains: readonly Frac[];
+  gains: readonly Frac[];
+  gainValues: readonly number[];
+} {
   const enrolled = enrollment.filter((e) => e.condition === condition);
   const participants = all.filter((p) => p.condition === condition);
   const core = participants.filter((p) => p.isCoreCompleter);
   const delayed = participants.filter((p) => p.isDelayedCompleter);
 
+  const corePrimaryGains: number[] = [];
   const coreGains: number[] = [];
   for (const p of core) {
+    if (p.subgroupHnGain === null) {
+      fail(`core completer ${p.sessionId} has unpaired subgroup headline+numbers scores`);
+    }
     if (p.reversalGain === null) fail(`core completer ${p.sessionId} has unpaired reversal scores`);
+    corePrimaryGains.push(p.subgroupHnGain);
     coreGains.push(p.reversalGain);
   }
+  const primaryGainFracs = corePrimaryGains.map((g) => frac(g, 1));
+  const primaryGainInfo = meanMainAndBootstrap(corePrimaryGains);
   const gainFracs = coreGains.map((g) => frac(g, 1));
   const gainInfo = meanMainAndBootstrap(coreGains);
   const meanPreReversal = meanOfNumbers(core.map((p) => p.preReversalScore));
@@ -963,8 +1038,6 @@ function summarizeArm(
     corePractice.map((p) => p.practiceMediatorOverallCorrect),
   );
 
-  const delayedParticipants = delayed.filter((p) => p.delayedReversalScore !== null);
-
   return {
     summary: {
       condition,
@@ -983,6 +1056,18 @@ function summarizeArm(
       ).length,
       zeroResponseEnrolled: enrolled.filter((e) => e.accepted_count === 0).length,
       delayedReturnRate: rateMetric(delayed.length, core.length),
+      meanPreSubgroupHn: meanOfNumbers(core.map((p) => p.preSubgroupHnScore)),
+      meanPostSubgroupHn: meanOfNumbers(core.map((p) => p.postSubgroupHnScore)),
+      meanSubgroupHnGain: primaryGainInfo.mean ?? meanFracs(primaryGainFracs),
+      subgroupHnGainCi95: bootstrapMeanCi(primaryGainFracs, seed + 10, resamples),
+      meanPreSubgroupHeadline: meanOfNumbers(core.map((p) => p.preSubgroupHeadlineScore)),
+      meanPostSubgroupHeadline: meanOfNumbers(core.map((p) => p.postSubgroupHeadlineScore)),
+      meanPreSubgroupNumbers: meanOfNumbers(core.map((p) => p.preSubgroupNumbersScore)),
+      meanPostSubgroupNumbers: meanOfNumbers(core.map((p) => p.postSubgroupNumbersScore)),
+      delayedSubgroupHnMean: meanOfNumbers(delayed.map((p) => p.delayedSubgroupHnScore)),
+      meanPreScopeReading: meanOfNumbers(core.map((p) => p.preScopeReadingScore)),
+      meanPostScopeReading: meanOfNumbers(core.map((p) => p.postScopeReadingScore)),
+      meanDelayedScopeReading: meanOfNumbers(delayed.map((p) => p.delayedScopeReadingScore)),
       meanPreReversal,
       meanPostReversal,
       meanReversalGain: gainInfo.mean ?? meanFracs(gainFracs),
@@ -1003,8 +1088,11 @@ function summarizeArm(
       openedBreakdownPre: poolOpened(core, "openedBreakdownPre"),
       openedBreakdownPost: poolOpened(core, "openedBreakdownPost"),
       openedBreakdownDelayed: poolOpened(delayed, "openedBreakdownDelayed"),
-      meanMainSeconds: meanOfNumbers(participants.map((p) => p.mainSeconds)),
+      meanMainSeconds: meanFracs(
+        participants.map((p) => p.mainSeconds).filter((v): v is Frac => v !== null),
+      ),
     },
+    primaryGains: primaryGainFracs,
     gains: gainFracs,
     gainValues: coreGains,
   };
@@ -1034,12 +1122,27 @@ export function analyzeDataset(dataset: ParsedDataset, options: AnalyzeOptions =
     overallDelayedReturnRate.rate === null ||
     ltFrac(overallDelayedReturnRate.rate, frac(1, 2));
 
+  // Primary outcome comparison: subgroup-scope headline + numbers (docs/evaluation.md 19 Dec override)
+  const editorPrimaryGain = editor.summary.meanSubgroupHnGain;
+  const workedPrimaryGain = worked.summary.meanSubgroupHnGain;
+  const primaryGainDiff =
+    editorPrimaryGain !== null && workedPrimaryGain !== null
+      ? subFrac(editorPrimaryGain, workedPrimaryGain)
+      : null;
+  const noEditorAdvantage = primaryGainDiff === null ? null : !gtFrac(primaryGainDiff, ZERO);
+  const primaryDiffCi =
+    editor.primaryGains.length > 0 && worked.primaryGains.length > 0
+      ? bootstrapDiffMeansCi(editor.primaryGains, worked.primaryGains, seed + 12, resamples)
+      : null;
+
+  // Secondary reversal total-score comparison
   const editorGain = editor.summary.meanReversalGain;
   const workedGain = worked.summary.meanReversalGain;
-  const gainDiff =
+  const reversalGainDiff =
     editorGain !== null && workedGain !== null ? subFrac(editorGain, workedGain) : null;
-  const noEditorAdvantage = gainDiff === null ? null : !gtFrac(gainDiff, ZERO);
-  const diffCi =
+  const noEditorReversalAdvantage =
+    reversalGainDiff === null ? null : !gtFrac(reversalGainDiff, ZERO);
+  const reversalDiffCi =
     editor.gains.length > 0 && worked.gains.length > 0
       ? bootstrapDiffMeansCi(editor.gains, worked.gains, seed + 2, resamples)
       : null;
@@ -1078,14 +1181,18 @@ export function analyzeDataset(dataset: ParsedDataset, options: AnalyzeOptions =
   else reportMode = "full";
 
   const decisions: DecisionFlags = {
+    primaryOutcome: "subgroup_scope_headline_numbers",
     underpoweredCore,
     coreCompletersTotal,
     delayedCompletersTotal,
     overallDelayedReturnRate,
     delayedRetentionUntested,
     noEditorAdvantage,
-    editorMinusControlGain: gainDiff,
-    editorMinusControlGainCi95: diffCi,
+    editorMinusControlGain: primaryGainDiff,
+    editorMinusControlGainCi95: primaryDiffCi,
+    noEditorReversalAdvantage,
+    editorMinusControlReversalGain: reversalGainDiff,
+    editorMinusControlReversalGainCi95: reversalDiffCi,
     learnedBlindSuspicion,
     editorFalseAlarmDelta,
     timeOnTaskConfound,
@@ -1116,18 +1223,22 @@ export function analyzeCsv(
   return analyzeDataset(loadDataset(exportCsvText, enrollmentCsvText), options);
 }
 
-const CORE_SESSION_MIN_MS = 26 * 60 * 1000;
+const CORE_SESSION_MIN_MS = 28 * 60 * 1000;
 const DELAYED_SESSION_MIN_MS = 8 * 60 * 1000;
 
 /**
- * Check that a planned core start at least leaves room for the 26-minute core
- * session, the >= 48 hour delay, and the full 8-minute delayed session before
- * study close. valid is true when slackMs >= 0 (exact fit allowed).
+ * Check that a planned core start at least leaves room for the 28-minute core
+ * session (10 responses, evaluation.md v0.4.1), the >= 48 hour delay, and the
+ * full 8-minute delayed session before study close. valid is true when slackMs >= 0.
  */
-export function checkReturnBooking(coreStartUtc: string, studyCloseUtc: string): BookingCheckResult {
+export function checkReturnBooking(
+  coreStartUtc: string,
+  studyCloseUtc: string,
+  coreMinutes = CORE_SESSION_MIN_MS / (60 * 1000),
+): BookingCheckResult {
   const coreStart = parseUtcMs(coreStartUtc, "coreStartUtc");
   const studyClose = parseUtcMs(studyCloseUtc, "studyCloseUtc");
-  const earliestDelayed = coreStart + CORE_SESSION_MIN_MS + FORTY_EIGHT_HOURS_MS;
+  const earliestDelayed = coreStart + coreMinutes * 60 * 1000 + FORTY_EIGHT_HOURS_MS;
   const requiredFinish = earliestDelayed + DELAYED_SESSION_MIN_MS;
   const slackMs = studyClose - requiredFinish;
   return {
@@ -1178,16 +1289,19 @@ export function renderReportMarkdown(report: AnalysisReport): string {
   push(`- Content version: ${report.contentVersion} · Protocol version: ${report.protocolVersion}`);
   push(`- Enrolled sessions: ${report.totalEnrolled} · Accepted responses: ${report.totalResponses}`);
   push(`- Bootstrap: ${report.resamples} participant-level resamples per interval · base seed ${report.seed}`);
+  push(`- Primary outcome: **${d.primaryOutcome}** (a1+a3 / b1+b3, 0–4 per form)`);
   push(`- Report mode: **${d.reportMode}**`);
   push();
-  push("## Decision flags (evaluation.md §4, exact fractions)");
+  push("## Decision flags (evaluation.md §4 + 19 Dec override, exact fractions)");
   push();
   push(`- Under-powered core sample (< 8 core completers): **${d.underpoweredCore}** (core completers: ${d.coreCompletersTotal}; delayed completers: ${d.delayedCompletersTotal})`);
   push(`- Overall delayed return rate: ${rateText(d.overallDelayedReturnRate)}`);
   push(`- Delayed retention untested: **${d.delayedRetentionUntested}**`);
-  push(`- No editor advantage (editor mean gain <= worked-example mean gain): **${String(d.noEditorAdvantage)}** (editor − worked: ${fracText(d.editorMinusControlGain)})`);
-  push(`- Editor − worked reversal gain 95% bootstrap CI: ${ciText(d.editorMinusControlGainCi95)}`);
-  push(`- Learned blind suspicion (editor gain > 0 and false-alarm delta >= 25 pp): **${String(d.learnedBlindSuspicion)}** (editor false-alarm delta: ${fracText(d.editorFalseAlarmDelta)})`);
+  push(`- No editor advantage — PRIMARY subgroup headline+numbers (editor mean gain <= worked-example mean gain): **${String(d.noEditorAdvantage)}** (editor − worked: ${fracText(d.editorMinusControlGain)})`);
+  push(`- Editor − worked PRIMARY gain 95% bootstrap CI: ${ciText(d.editorMinusControlGainCi95)}`);
+  push(`- No editor advantage — secondary reversal total (editor mean gain <= worked-example mean gain): **${String(d.noEditorReversalAdvantage)}** (editor − worked: ${fracText(d.editorMinusControlReversalGain)})`);
+  push(`- Editor − worked secondary reversal gain 95% bootstrap CI: ${ciText(d.editorMinusControlReversalGainCi95)}`);
+  push(`- Learned blind suspicion (editor reversal gain > 0 and false-alarm delta >= 25 pp): **${String(d.learnedBlindSuspicion)}** (editor false-alarm delta: ${fracText(d.editorFalseAlarmDelta)})`);
   push(`- Time-on-task confound (one arm strictly > 40% slower on main-coaching): **${String(d.timeOnTaskConfound)}** (slower arm: ${d.slowerArm ?? "none"}; ratio: ${fracText(d.timingRatio)})`);
   push();
   push("## Arm summaries");
@@ -1206,8 +1320,18 @@ export function renderReportMarkdown(report: AnalysisReport): string {
   armRow("— core_incomplete", String(ed.coreIncomplete), String(wo.coreIncomplete));
   armRow("Zero-response enrolled", String(ed.zeroResponseEnrolled), String(wo.zeroResponseEnrolled));
   armRow("Delayed return rate (per core completer)", rateText(ed.delayedReturnRate), rateText(wo.delayedReturnRate));
-  armRow("Mean pre reversal score", fracText(ed.meanPreReversal), fracText(wo.meanPreReversal));
-  armRow("Mean post reversal score", fracText(ed.meanPostReversal), fracText(wo.meanPostReversal));
+  armRow("PRIMARY mean pre subgroup headline+numbers (0–4)", fracText(ed.meanPreSubgroupHn), fracText(wo.meanPreSubgroupHn));
+  armRow("PRIMARY mean post subgroup headline+numbers (0–4)", fracText(ed.meanPostSubgroupHn), fracText(wo.meanPostSubgroupHn));
+  armRow("PRIMARY mean subgroup headline+numbers gain", fracText(ed.meanSubgroupHnGain), fracText(wo.meanSubgroupHnGain));
+  armRow("PRIMARY gain 95% CI", ciText(ed.subgroupHnGainCi95), ciText(wo.subgroupHnGainCi95));
+  armRow("— subgroup headline pre → post (0–2)", `${fracText(ed.meanPreSubgroupHeadline)} → ${fracText(ed.meanPostSubgroupHeadline)}`, `${fracText(wo.meanPreSubgroupHeadline)} → ${fracText(wo.meanPostSubgroupHeadline)}`);
+  armRow("— subgroup numbers pre → post (0–2)", `${fracText(ed.meanPreSubgroupNumbers)} → ${fracText(ed.meanPostSubgroupNumbers)}`, `${fracText(wo.meanPreSubgroupNumbers)} → ${fracText(wo.meanPostSubgroupNumbers)}`);
+  armRow("Delayed subgroup headline+numbers (d1, 0–2)", fracText(ed.delayedSubgroupHnMean), fracText(wo.delayedSubgroupHnMean));
+  armRow("Secondary scope-reading pre (comp+lim, 0–6)", fracText(ed.meanPreScopeReading), fracText(wo.meanPreScopeReading));
+  armRow("Secondary scope-reading post (comp+lim, 0–6)", fracText(ed.meanPostScopeReading), fracText(wo.meanPostScopeReading));
+  armRow("Secondary scope-reading delayed (comp+lim, 0–6)", fracText(ed.meanDelayedScopeReading), fracText(wo.meanDelayedScopeReading));
+  armRow("Mean pre reversal score (0–4)", fracText(ed.meanPreReversal), fracText(wo.meanPreReversal));
+  armRow("Mean post reversal score (0–4)", fracText(ed.meanPostReversal), fracText(wo.meanPostReversal));
   armRow("Mean reversal gain", fracText(ed.meanReversalGain), fracText(wo.meanReversalGain));
   armRow("Reversal gain 95% CI", ciText(ed.reversalGainCi95), ciText(wo.reversalGainCi95));
   armRow("Mean pre same-winner subgroup", fracText(ed.meanPreSubgroupSame), fracText(wo.meanPreSubgroupSame));
@@ -1228,11 +1352,11 @@ export function renderReportMarkdown(report: AnalysisReport): string {
   push();
   push("## Participants (de-identified)");
   push();
-  push("| Label | Arm | Order | Status | Accepted | Pre rev | Post rev | Gain | Pre FA | Post FA | Delayed rev | Hours since post |");
-  push("|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|");
+  push("| Label | Arm | Order | Status | Accepted | Pre SubHN | Post SubHN | SubHN Gain | Pre rev | Post rev | Rev Gain | Pre FA | Post FA | Delayed SubHN | Hours since post |");
+  push("|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
   for (const p of report.participants) {
     push(
-      `| ${p.displayLabel} | ${p.condition} | ${p.formOrder} | ${p.status}${p.incompleteReason ? ` (${p.incompleteReason})` : ""} | ${p.acceptedCount} | ${p.preReversalScore ?? "–"} | ${p.postReversalScore ?? "–"} | ${p.reversalGain ?? "–"} | ${p.preFalseAlarm ?? "–"} | ${p.postFalseAlarm ?? "–"} | ${p.delayedReversalScore ?? "–"} | ${p.hoursSincePost === null ? "–" : formatFracDecimal(p.hoursSincePost, 2)} |`,
+      `| ${p.displayLabel} | ${p.condition} | ${p.formOrder} | ${p.status}${p.incompleteReason ? ` (${p.incompleteReason})` : ""} | ${p.acceptedCount} | ${p.preSubgroupHnScore ?? "–"} | ${p.postSubgroupHnScore ?? "–"} | ${p.subgroupHnGain ?? "–"} | ${p.preReversalScore ?? "–"} | ${p.postReversalScore ?? "–"} | ${p.reversalGain ?? "–"} | ${p.preFalseAlarm ?? "–"} | ${p.postFalseAlarm ?? "–"} | ${p.delayedSubgroupHnScore ?? "–"} | ${p.hoursSincePost === null ? "–" : formatFracDecimal(p.hoursSincePost, 2)} |`,
     );
   }
   push();
