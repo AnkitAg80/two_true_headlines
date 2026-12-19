@@ -34,7 +34,17 @@ Before any feedback, the learner commits to a headline, the numbers that support
 
 ## Evaluation
 We could not recruit a human pilot over the winter break. We say so plainly, and we evaluated what *can* be tested honestly:
-1. **Does the scoring tell reasoning apart from shortcuts?** Scripted strategy bots played the full study flow through the real API: an expert, an "always trust the total" bot, an "always split" bot, random guessers and fitted shortcut rules. **[TBD: results table]**
+1. **Does the scoring tell reasoning apart from shortcuts?** Scripted strategy bots played the full study flow through the real API: an expert, an "always trust the total" bot, an "always split" bot, random guessers and fitted shortcut rules. **2,536 sessions** were run against the real server.
+
+   | Bot | Subgroup questions | Overall-is-right questions | "Don't split" (mediator) | False alarms |
+   |---|---|---|---|---|
+   | expert | 100% | 100% | 100% | 0% |
+   | always trust the total | 25% | 100% | 100% | 0% |
+   | always split | 100% | 25% | 25% | **100%** |
+   | random (null) | ~34% | ~33% | ~33% | 87% |
+   | longest / shortest option | ~29–37% | – | – | – |
+
+   Each misconception bot fails exactly the item type it should, and the false-alarm measure catches over-splitting. This validates the **scoring**, not human learning.
 2. **Is it usable?** Six simulated personas (for example, a student who trusts totals, a fast skimmer and an English learner) walked through the live app. **[TBD: friction points found and fixed]**
 3. **Real users.** A public link was shared. **[TBD: N, reported exactly; if N < 8, usability observations only]**
 

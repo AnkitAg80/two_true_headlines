@@ -75,3 +75,5 @@ Two observations for the instrument, not server defects: (1) fitted-R4, R5 and g
 - F4 (low): rejected moves still advance last_seq (spec: recorded). Clients must refresh seq after a rejection.
 
 Verdict: BACKEND PASS 2 = PASS for B1, B2, B4, B6, B7, B8a (boundaries), B9 and N1, N2, for the items I covered, conditional on committing the working tree and the sim/src/client.ts change.
+
+Addendum: sim/src/client.ts patch revised so the bot re-GETs the case after breakdown_open (works on both the real server and codex's HTTP fixture). Full sim suite 83/83 green. The strategy_bots.md run used the earlier receipt-state variant; behaviour on the real server is the same.
