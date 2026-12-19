@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Civic Data Review",
     "draftHeadline": "Monthly library on-time return audit shows a 10-point gap: 82.5% vs 72.5%.",
-    "context": "Hypothetical monthly return counts comparing Midtown Branch (A) and Harbor Branch (B) across print books and media items."
+    "context": "Hypothetical monthly return counts comparing Midtown Branch (A) and Harbor Branch (B) across print books and media items.",
+    "outcomeNouns": {
+      "pass": "returned on time",
+      "fail": "returned late"
+    }
   },
   "programs": {
     "A": "Midtown Branch",
@@ -29,7 +33,8 @@
     "limitation": 3
   },
   "analysis": {
-    "pattern": "overall_correct"
+    "pattern": "overall_correct",
+    "explanation": "Both print books and media items agree with the combined totals (Midtown 99/120, 82.5% vs Harbor 87/120, 72.5%), so the overall rate directly answers the director's monthly audit."
   },
   "hypothetical": true,
   "levels": [

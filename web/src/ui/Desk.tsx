@@ -1,4 +1,5 @@
-import { countLabel, displayPercent, overall } from "../fraction";
+﻿import { useEffect, useState } from "react";
+import { countLabel, displayPercent, overall, plural } from "../fraction";
 import { COMPARISON_CHOICES } from "../options";
 import { selectionOnKey, type Seat, type Selection } from "../selection";
 import type { Cell, Cells, Correction, PublicCaseView, Stars } from "../types";
@@ -6,11 +7,17 @@ import { starCount, starLines } from "../unlock";
 import { EDITOR_HELP, WORKED_STEPS } from "./copy";
 import { CorrectionView } from "./CorrectionView";
 import type { Draft } from "./draft";
+import { marks } from "./marks";
+import { deadlineText } from "./progress";
 
-function marks(cell: Cell, shape: "square" | "diamond"): string {
-  const shownPasses = Math.min(cell.passes, 8);
-  const shownFails = Math.min(cell.size - cell.passes, 8);
-  return `${"●".repeat(shownPasses)}${"○".repeat(shownFails)} ${shape}`;
+function DeadlineNote({ deadline }: { deadline: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  const text = deadlineText(deadline, now);
+  return text ? <p role="timer">{text}</p> : null;
 }
 
 export function Desk({
@@ -95,7 +102,7 @@ export function Desk({
         <span className="cue cue-a">A, square, {view.programs.A}</span>
         <span className="cue cue-b">B, diamond, {view.programs.B}</span>
       </p>
-      {deadline ? <p>Main practice ends at {deadline}. Reopening does not add time.</p> : null}
+      {deadline ? <DeadlineNote deadline={deadline} /> : null}
       {view.kind === "build" ? (
         <section data-goal-revealed={goalRevealed ? "yes" : "no"} aria-label="Desk objective">
           <h3>Desk objective</h3>
@@ -138,14 +145,14 @@ export function Desk({
               <th scope="row">{level.label}</th>
               {(["A", "B"] as const).map((program) => {
                 const cell = shown[program][level.id];
-                return <td key={program}>{cell ? countLabel(cell) : "—"} <span className="pct">{cell ? displayPercent(cell.passes, cell.size) : ""} display</span></td>;
+                return <td key={program}>{cell ? countLabel(cell, view.story.outcomeNouns) : "—"} <span className="pct">{cell ? `= ${displayPercent(cell.passes, cell.size)}` : ""}</span></td>;
               })}
             </tr>
           )) : null}
           <tr>
             <th scope="row">Combined</th>
-            <td>{countLabel(aTotal)} <span className="pct">{displayPercent(aTotal.passes, aTotal.size)} display</span></td>
-            <td>{countLabel(bTotal)} <span className="pct">{displayPercent(bTotal.passes, bTotal.size)} display</span></td>
+            <td>{countLabel(aTotal, view.story.outcomeNouns)} <span className="pct">= {displayPercent(aTotal.passes, aTotal.size)}</span></td>
+            <td>{countLabel(bTotal, view.story.outcomeNouns)} <span className="pct">= {displayPercent(bTotal.passes, bTotal.size)}</span></td>
           </tr>
         </tbody>
       </table>
@@ -154,7 +161,7 @@ export function Desk({
           {view.levels.map((level) => {
             const a = shown.A[level.id];
             const b = shown.B[level.id];
-            return `${level.label}: ${view.programs.A} ${a ? countLabel(a) : "—"}, ${view.programs.B} ${b ? countLabel(b) : "—"}.`;
+            return `${level.label}: ${view.programs.A} ${a ? countLabel(a, view.story.outcomeNouns) : "—"}, ${view.programs.B} ${b ? countLabel(b, view.story.outcomeNouns) : "—"}.`;
           }).join(" ")}
         </p>
       ) : null}
@@ -191,7 +198,7 @@ export function Desk({
                         disabled={busy || cell.passes >= cell.size}
                         onClick={() => onSelect({ program, levelId: level.id, kind: "fail" })}
                       >
-                        Select a failure, {view.programs[program]}, {level.label}, {shape}, {cell.size - cell.passes} failures
+                        Select a failure, {view.programs[program]}, {level.label}, {shape}, {plural(cell.size - cell.passes, "failure", "failures")}
                       </button>
                     </div>
                   );
@@ -203,11 +210,12 @@ export function Desk({
             <button type="button" onClick={onUndo} disabled={busy}>Undo</button>
             <button type="button" onClick={onRedo} disabled={busy}>Redo</button>
             <button type="button" onClick={onReset} disabled={busy}>Reset</button>
-            {view.hintsEnabled ? <button type="button" onClick={onHint} disabled={busy}>Ask a question</button> : null}
+            {view.hintsEnabled ? <button type="button" onClick={onHint} disabled={busy}>Show a hint</button> : null}
           </div>
         </div>
       ) : null}
-      {hint ? <p>Question: {hint}</p> : null}
+      {view.hintsEnabled ? <p className="note">Using a hint skips the On your own star.</p> : null}
+      {hint ? <p>Hint: {hint}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {status ? <p role="status">{status}</p> : null}
       {workedStep === null || workedStep === 3 ? (

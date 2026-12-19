@@ -4,7 +4,11 @@
   "story": {
     "outlet": "The Westfield Courier",
     "draftHeadline": "Centre B beats Centre A on total pass rate: 74% vs 66%.",
-    "context": "Build a hypothetical town with locked totals and class sizes where Centre B (B) leads overall while Centre A (A) leads across all entry tiers."
+    "context": "Build a hypothetical town with locked totals and class sizes where Centre B (B) leads overall while Centre A (A) leads across all entry tiers.",
+    "outcomeNouns": {
+      "pass": "passed",
+      "fail": "did not pass"
+    }
   },
   "programs": {
     "A": "Centre A",
@@ -34,7 +38,8 @@
       "reachable": 121,
       "wins": 11,
       "min_swaps": 2
-    }
+    },
+    "explanation": "Even with locked totals (Centre A 33/50, 66% vs Centre B 37/50, 74%), Centre B had 40 strong-entry students versus 10 at Centre A. Moving passes across groups lets Centre A lead inside both entry groups while Centre B stays ahead combined."
   },
   "min_swaps": 2,
   "controlEnd": {

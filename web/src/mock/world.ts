@@ -573,7 +573,7 @@ export function createMockWorld(options: MockOptions = {}): MockWorld {
   const request = (method: string, path: string, body: unknown, cookie: string | null): Packet => {
     if (body && stable(body).length > 20_000) return fail(413, "too_large", "The request is too large.");
 
-    if (method === "GET" && path === "/api/health") return packet(200, { ok: true });
+    if (method === "GET" && path === "/api/health") return packet(200, { ok: true, study_open: false });
 
     if (method === "POST" && path === "/api/sessions") return createStudy(body);
     const nextMatch = /^\/api\/sessions\/([^/]+)\/next$/.exec(path);

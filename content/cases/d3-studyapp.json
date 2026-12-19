@@ -4,7 +4,11 @@
   "story": {
     "outlet": "EdTech Evidence Brief",
     "draftHeadline": "Blogger pitch: 'Control arm beat Study-app arm across both quiz-completion tiers.'",
-    "context": "200 students were randomly assigned (100 to Study-app arm A, 100 to Control arm B) before a certification exam. The app nudged more practice quiz completion following randomization. A blogger broke out figures by quiz completion."
+    "context": "200 students were randomly assigned (100 to Study-app arm A, 100 to Control arm B) before a certification exam. The app nudged more practice quiz completion following randomization. A blogger broke out figures by quiz completion.",
+    "outcomeNouns": {
+      "pass": "passed",
+      "fail": "did not pass"
+    }
   },
   "programs": {
     "A": "Study-app arm",

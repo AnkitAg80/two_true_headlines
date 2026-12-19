@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Varsity Sports Desk",
     "draftHeadline": "Player P sank more free throws than Player Q over the season: 70 vs 60 made shots.",
-    "context": "Hypothetical season free-throw counts comparing Player P (A) and Player Q (B) across home and away arenas."
+    "context": "Hypothetical season free-throw counts comparing Player P (A) and Player Q (B) across home and away arenas.",
+    "outcomeNouns": {
+      "pass": "made",
+      "fail": "missed"
+    }
   },
   "programs": {
     "A": "Player P",
@@ -34,7 +38,8 @@
       1,
       2,
       3
-    ]
+    ],
+    "explanation": "Because the question asks for total made free throws over the season, the combined counts (70 vs 60) answer it directly. Splitting by arena adds nothing to that tally."
   },
   "hypothetical": true,
   "levels": [

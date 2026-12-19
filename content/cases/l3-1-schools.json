@@ -4,7 +4,11 @@
   "story": {
     "outlet": "County Schools Press",
     "draftHeadline": "Meadowbrook High beats Crest High on total pass rate: 74% vs 50%.",
-    "context": "Build a hypothetical 3-tier school table with locked totals and band sizes where Meadowbrook High (B) leads overall while Crest High (A) leads across all entry bands."
+    "context": "Build a hypothetical 3-tier school table with locked totals and band sizes where Meadowbrook High (B) leads overall while Crest High (A) leads across all entry bands.",
+    "outcomeNouns": {
+      "pass": "passed",
+      "fail": "did not pass"
+    }
   },
   "programs": {
     "A": "Crest High",
@@ -34,7 +38,8 @@
       "reachable": 82522,
       "wins": 597,
       "min_swaps": 5
-    }
+    },
+    "explanation": "Totals stayed locked (Crest 50/100 vs Meadowbrook 74/100). With three entry bands and Meadowbrook holding 60 strong-entry students versus 10 at Crest, shifting passes lets Crest lead every band while Meadowbrook leads combined."
   },
   "min_swaps": 5,
   "hypothetical": true,

@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Metro Learning Ledger",
     "draftHeadline": "BrightPath Tutors beats Apex Tutors on total pass rate: 74.3% vs 51.4%.",
-    "context": "Build a hypothetical 3-tier tutoring table with locked totals and band sizes where BrightPath Tutors (B) leads overall while Apex Tutors (A) leads across all baseline bands."
+    "context": "Build a hypothetical 3-tier tutoring table with locked totals and band sizes where BrightPath Tutors (B) leads overall while Apex Tutors (A) leads across all baseline bands.",
+    "outcomeNouns": {
+      "pass": "passed",
+      "fail": "did not pass"
+    }
   },
   "programs": {
     "A": "Apex Tutors",
@@ -34,7 +38,8 @@
       "reachable": 35574,
       "wins": 113,
       "min_swaps": 6
-    }
+    },
+    "explanation": "Totals stayed locked (Apex 36/70 vs BrightPath 52/70). Because BrightPath had 40 strong learners versus 10 at Apex, shifting passes lets Apex lead all three bands while BrightPath stays ahead overall."
   },
   "min_swaps": 6,
   "hypothetical": true,

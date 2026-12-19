@@ -396,7 +396,10 @@ export function nextInfoFromDerived(_session: StudySessionRow, derived: DerivedS
         case_id: derived.case_id,
         last_seq: derived.last_seq,
         available_at: null,
-        main_deadline_at: derived.mainDeadlineAt !== undefined ? iso(derived.mainDeadlineAt) : null,
+        main_deadline_at:
+          derived.step?.is_main === true && derived.mainDeadlineAt !== undefined
+            ? iso(derived.mainDeadlineAt)
+            : null,
         terminal_reason: null,
         terminal_at: null,
       };
@@ -1159,7 +1162,7 @@ export function processEvents(
     }
 
     const hideTestGroupRows = kase.kind === "test" && !breakdownOpened;
-    const deadlineMs = deadlineSetHere ?? session.main_deadline_at;
+    const deadlineMs = step.is_main ? (deadlineSetHere ?? session.main_deadline_at) : null;
     const receipt: WireEventResult = {
       last_seq: seq,
       state: hideTestGroupRows ? overallOnlyCells(state.cells) : state.cells,

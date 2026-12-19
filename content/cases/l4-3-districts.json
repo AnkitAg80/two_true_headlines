@@ -4,7 +4,11 @@
   "story": {
     "outlet": "State Education Ledger",
     "draftHeadline": "State summary pitch: 'Senior graduation shows a 10-point gap across districts: 85% vs 75%.'",
-    "context": "Hypothetical senior graduation counts comparing West District (A) and Eastside District (B), 200 seniors per district, across honors and general tracks."
+    "context": "Hypothetical senior graduation counts comparing West District (A) and Eastside District (B), 200 seniors per district, across honors and general tracks.",
+    "outcomeNouns": {
+      "pass": "graduated",
+      "fail": "did not graduate"
+    }
   },
   "programs": {
     "A": "West District",
@@ -29,7 +33,8 @@
     "limitation": 1
   },
   "analysis": {
-    "pattern": "reversal"
+    "pattern": "reversal",
+    "explanation": "Because the diploma-budget question asks for overall graduation share across all enrolled seniors, the combined totals (Eastside 170/200, 85% vs West 150/200, 75%) answer that exact scope — even though West led inside both tracks because the track sizes differ."
   },
   "hypothetical": true,
   "levels": [

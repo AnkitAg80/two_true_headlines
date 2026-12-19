@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Manufacturing Daily",
     "draftHeadline": "Weekly factory inspection report: 76% vs 68% overall.",
-    "context": "Hypothetical weekly inspection counts comparing Day Shift (A) and Night Shift (B) across standard and precision product lines."
+    "context": "Hypothetical weekly inspection counts comparing Day Shift (A) and Night Shift (B) across standard and precision product lines.",
+    "outcomeNouns": {
+      "pass": "passed",
+      "fail": "failed"
+    }
   },
   "programs": {
     "A": "Day Shift",

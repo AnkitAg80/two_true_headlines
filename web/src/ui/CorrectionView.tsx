@@ -1,4 +1,4 @@
-import { countLabel, displayPercent, overall } from "../fraction";
+﻿import { displayPercent, overall, sameCells } from "../fraction";
 import type { Cells, Correction, ProgramId } from "../types";
 
 function TableBlock({ caption, table, levels }: { caption: string; table: Cells; levels: { id: string; label: string }[] }) {
@@ -21,7 +21,7 @@ function TableBlock({ caption, table, levels }: { caption: string; table: Cells;
               const cell = table[program][level.id];
               return (
                 <td key={program}>
-                  {cell ? `${cell.passes}/${cell.size} (${displayPercent(cell.passes, cell.size)} display)` : "—"}
+                  {cell ? `${cell.passes}/${cell.size} (${displayPercent(cell.passes, cell.size)})` : "—"}
                 </td>
               );
             })}
@@ -31,7 +31,7 @@ function TableBlock({ caption, table, levels }: { caption: string; table: Cells;
           <th scope="row">Combined</th>
           {programs.map((program) => {
             const cell = overall(table, program);
-            return <td key={program}>{countLabel(cell)} ({displayPercent(cell.passes, cell.size)} display)</td>;
+            return <td key={program}>{cell.passes}/{cell.size} ({displayPercent(cell.passes, cell.size)})</td>;
           })}
         </tr>
       </tbody>
@@ -50,7 +50,7 @@ export function CorrectionView({
     <div data-correction="yes" className="stack">
       <h2>After filing</h2>
       {items.map((item) => {
-        const same = JSON.stringify(item.original) === JSON.stringify(item.submitted);
+        const same = sameCells(item.original, item.submitted);
         return (
           <article key={item.case_id}>
             {same ? <TableBlock caption="Filed counts" table={item.submitted} levels={levelsFor(item.case_id)} /> : (
@@ -63,7 +63,7 @@ export function CorrectionView({
             <ul>
               {item.headlines.map((line) => <li key={line}>{line}</li>)}
             </ul>
-            <p>{item.explanation}</p>
+            {item.explanation.trim() ? <p>{item.explanation}</p> : null}
           </article>
         );
       })}

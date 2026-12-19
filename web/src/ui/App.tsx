@@ -30,9 +30,11 @@ import {
   DemoIntro,
   IncompletePanel,
   JudgeBanner,
+  ParticipantCodeNotice,
   ResumeNotice,
   WaitingPanel,
 } from "./panels";
+import { PHASE_COUNT, stepLabel } from "./progress";
 import { Shell } from "./Shell";
 import { showsStars, type Page } from "./surfaces";
 
@@ -66,6 +68,7 @@ type Stage =
   | { page: "code"; error: string | null }
   | { page: "map"; session: GameSessionResult; map: MapView; resumeNote: string | null; warning: string | null }
   | { page: "study"; sessionId: string; next: NextView; desk: DeskModel | null }
+  | { page: "study-code"; sessionId: string; code: string }
   | { page: "game-play" | "judge-play"; session: GameSessionResult; run: RunView; desk: DeskModel };
 
 function freshDesk(view: PublicCaseView, seq: number, cells: Cells, deadline: string | null): DeskModel {
@@ -138,6 +141,14 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
   const [stage, setStage] = useState<Stage>({ page: "home" });
   const [fault, setFault] = useState<string | null>(null);
   const [inviteHint, setInviteHint] = useState<string | null>(null);
+  const [studyOpen, setStudyOpen] = useState(false);
+  const step = useRef<{ phase: Phase | null; caseId: string | null; n: number }>({ phase: null, caseId: null, n: 0 });
+  useEffect(() => {
+    if (!client) return;
+    let active = true;
+    void client.health().then((h) => { if (active) setStudyOpen(h.study_open === true); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [client]);
   useEffect(() => {
     if (import.meta.env.VITE_API === "live") return;
     if (client?.mode !== "mock") return;
@@ -174,6 +185,10 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
     }
     const phase: Phase = next.phase;
     const caseId = next.case_id;
+    if (step.current.caseId !== caseId) {
+      step.current = { phase, caseId, n: step.current.phase === phase ? step.current.n + 1 : 1 };
+    }
+    const position = { phase_index: next.phase_index ?? step.current.n, phase_count: next.phase_count ?? PHASE_COUNT[phase] };
     const opened = await client.postStudyEvents(sessionId, {
       phase,
       case_id: caseId,
@@ -185,7 +200,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
     setStage({
       page: "study",
       sessionId,
-      next: { ...next, last_seq: opened.last_seq, main_deadline_at: opened.main_deadline_at },
+      next: { ...next, ...position, last_seq: opened.last_seq, main_deadline_at: opened.main_deadline_at },
       desk: freshDesk(view, opened.last_seq, opened.state, opened.main_deadline_at),
     });
   };
@@ -397,7 +412,11 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
     }
   };
 
-  const page: Page = stage.page === "study" ? "study" : stage.page;
+  const page: Page = stage.page === "study" || stage.page === "study-code" ? "study" : stage.page;
+  const scrollKey = `${stage.page}|${hasDesk(stage) ? stage.desk.view.id : ""}`;
+  useEffect(() => {
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") window.scrollTo({ top: 0 });
+  }, [scrollKey]);
   const desk = hasDesk(stage) ? stage.desk : null;
   const run = stage.page === "game-play" || stage.page === "judge-play" ? stage.run : null;
 
@@ -422,6 +441,8 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
         <ConsentForm
           inviteHint={inviteHint}
           notice={stage.notice}
+          studyOpen={studyOpen}
+          onBack={() => setStage({ page: "home" })}
           onDecline={() => setStage({ page: "consent", notice: "No study record was created." })}
           onAccept={(code) => {
             if (!client) return;
@@ -429,13 +450,20 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
               participant_code: code,
               consent_version: CONSENT_VERSION,
               consent_accepted: true,
-            }).then((session) => loadStudy(session.session_id))
+            }).then((session) => {
+              if (session.participant_code && code === "") {
+                setStage({ page: "study-code", sessionId: session.session_id, code: session.participant_code });
+                return undefined;
+              }
+              return loadStudy(session.session_id);
+            })
               .catch((error: unknown) => setFault(faultText(error)));
           }}
         />
       ) : null}
       {stage.page === "demo-intro" ? (
         <DemoIntro
+          onBack={() => setStage({ page: "home" })}
           onBegin={() => {
             if (!client) return;
             void client.createGameSession({ action: "demo" })
@@ -447,6 +475,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
       {stage.page === "code" ? (
         <CodeForm
           error={stage.error}
+          onBack={() => setStage({ page: "home" })}
           onStart={() => {
             if (!client) return;
             void client.createGameSession({ action: "start" })
@@ -476,12 +505,21 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
           />
         </>
       ) : null}
+      {stage.page === "study-code" ? (
+        <ParticipantCodeNotice
+          code={stage.code}
+          onContinue={() => {
+            const sessionId = stage.sessionId;
+            void loadStudy(sessionId).catch((error: unknown) => setFault(faultText(error)));
+          }}
+        />
+      ) : null}
       {stage.page === "study" && stage.next.status === "waiting" ? <WaitingPanel next={stage.next} /> : null}
       {stage.page === "study" && stage.next.status === "incomplete" ? <IncompletePanel next={stage.next} /> : null}
       {stage.page === "study" && stage.next.status === "delayed_missing" ? <DelayedMissingPanel /> : null}
       {stage.page === "study" && stage.next.status === "complete" ? <CompletePanel /> : null}
       {stage.page === "study" && stage.next.status === "active" && stage.next.phase ? (
-        <p>{phaseLabel(stage.next.phase)}</p>
+        <p>{phaseLabel(stage.next.phase, stage.next.phase_index, stage.next.phase_count)}</p>
       ) : null}
       {stage.page === "judge-play" ? <JudgeBanner /> : null}
       {run && run.story_count > 1 ? <p>Story {run.story_index + 1} of {run.story_count}</p> : null}
@@ -523,6 +561,17 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
             stars={desk.stars}
             showStars={showsStars(page)}
           />
+          {!desk.locked && (stage.page === "game-play" || stage.page === "judge-play") ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (stage.page === "judge-play") setStage({ page: "home" });
+                else void openMap(stage.session, null).catch((error: unknown) => setFault(faultText(error)));
+              }}
+            >
+              {stage.page === "judge-play" ? "Leave the preview" : "Back to the level map"}
+            </button>
+          ) : null}
           {desk.locked ? (
             <button type="button" onClick={() => { void continueOn(); }}>
               {stage.page === "judge-play" && !desk.nextCaseId
@@ -540,9 +589,6 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
   );
 }
 
-function phaseLabel(phase: Phase): string {
-  if (phase === "pre") return "Pre-test";
-  if (phase === "practice") return "Main practice";
-  if (phase === "post") return "Post-test";
-  return "Delayed form";
+function phaseLabel(phase: Phase, index?: number, count?: number): string {
+  return stepLabel(phase, index ?? 1, count ?? PHASE_COUNT[phase]);
 }

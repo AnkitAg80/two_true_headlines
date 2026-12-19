@@ -4,7 +4,11 @@
   "story": {
     "outlet": "National Clinical Times",
     "draftHeadline": "Southbay General beats Harbor Med on total survival: 70% vs 50%.",
-    "context": "Build a hypothetical 3-tier hospital table with locked totals and acuity sizes where Southbay General (B) leads overall while Harbor Med (A) leads across all acuity tiers."
+    "context": "Build a hypothetical 3-tier hospital table with locked totals and acuity sizes where Southbay General (B) leads overall while Harbor Med (A) leads across all acuity tiers.",
+    "outcomeNouns": {
+      "pass": "survived",
+      "fail": "died"
+    }
   },
   "programs": {
     "A": "Harbor Med",
@@ -34,7 +38,8 @@
       "reachable": 287091,
       "wins": 193,
       "min_swaps": 7
-    }
+    },
+    "explanation": "Totals stayed locked (Harbor 50/100 vs Southbay 70/100). Because Southbay treated 50 mild cases versus 20 at Harbor, shifting passes lets Harbor lead all three acuity groups while Southbay stays ahead combined."
   },
   "min_swaps": 7,
   "hypothetical": true,

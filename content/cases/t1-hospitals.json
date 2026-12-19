@@ -4,7 +4,11 @@
   "story": {
     "outlet": "County Health Watch",
     "draftHeadline": "Hospital Y beats Hospital X on total survival: 85.9% vs 73.3%.",
-    "context": "Hypothetical quarterly survival counts comparing Hospital X (A) and Hospital Y (B), categorized by incoming patient severity logged at admission before the hospital treated them."
+    "context": "Hypothetical quarterly survival counts comparing Hospital X (A) and Hospital Y (B), categorized by incoming patient severity logged at admission before the hospital treated them.",
+    "outcomeNouns": {
+      "pass": "survived",
+      "fail": "died"
+    }
   },
   "programs": {
     "A": "Hospital X",
@@ -29,7 +33,8 @@
     "limitation": 0
   },
   "analysis": {
-    "pattern": "reversal"
+    "pattern": "reversal",
+    "explanation": "Hospital X led inside both mild (190/200, 95%) and severe (30/100, 30%) groups, while Hospital Y led overall (275/320, 85.9% vs 220/300, 73.3%) because Y treated far more mild cases (300 vs 200). These observational counts still cannot guarantee an outcome for any single patient."
   },
   "hypothetical": true,
   "levels": [

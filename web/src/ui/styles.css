@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   color-scheme: light;
   --ink: #1c1915;
   --paper: #f3efe4;
@@ -83,8 +83,8 @@ a.skip:focus {
 
 .cue-a { color: var(--a); }
 .cue-b { color: var(--b); }
-.cue-a::before { content: "■ "; }
-.cue-b::before { content: "◆ "; }
+.cue-a::before { content: "â–  "; }
+.cue-b::before { content: "â—† "; }
 
 table {
   width: 100%;
@@ -115,3 +115,5 @@ th, td {
   table { display: block; overflow-x: auto; }
   .brand { font-size: 1.6rem; }
 }
+
+label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }

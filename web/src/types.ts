@@ -48,6 +48,7 @@ export type PublicCaseView = {
     outlet: string;
     draftHeadline: string;
     context: string;
+    outcomeNouns?: { pass: string; fail: string };
   };
   programs: { A: string; B: string };
   levels: PublicLevel[];
@@ -73,6 +74,8 @@ export type TerminalReason = "main_timeout" | "core_incomplete";
 
 export type StudySessionResult = {
   session_id: string;
+  /** Present when the server issued an anonymous code (open study link). Shown once. */
+  participant_code?: string;
   condition: Condition;
   form_order: FormOrder;
 };
@@ -83,6 +86,9 @@ export type NextView = {
   form_id: FormId | null;
   case_id: string | null;
   last_seq: number;
+  /** Optional 1-based position and size of the current phase, when the server provides them. */
+  phase_index?: number;
+  phase_count?: number;
   available_at: string | null;
   main_deadline_at: string | null;
   terminal_reason: TerminalReason | null;
@@ -224,7 +230,7 @@ export type RunStart = RunView;
 
 export interface ApiClient {
   readonly mode: "mock" | "live";
-  health(): Promise<{ ok: true }>;
+  health(): Promise<{ ok: true; study_open?: boolean }>;
   createStudySession(body: {
     participant_code: string;
     consent_version: string;

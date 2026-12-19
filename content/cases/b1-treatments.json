@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Regional Health Digest",
     "draftHeadline": "Clinic patient recovery report: 80% vs 70% overall.",
-    "context": "Hypothetical clinic recovery counts comparing Treatment Alpha (A) and Treatment Beta (B), categorized by baseline risk recorded before the clinic started care."
+    "context": "Hypothetical clinic recovery counts comparing Treatment Alpha (A) and Treatment Beta (B), categorized by baseline risk recorded before the clinic started care.",
+    "outcomeNouns": {
+      "pass": "recovered",
+      "fail": "did not recover"
+    }
   },
   "programs": {
     "A": "Treatment Alpha",

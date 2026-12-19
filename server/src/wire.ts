@@ -20,6 +20,7 @@ export interface WirePublicCaseView {
     outlet: string;
     draftHeadline: string;
     context: string;
+    outcomeNouns?: { pass: string; fail: string };
   };
   programs: { A: string; B: string };
   levels: { id: string; label: string }[];
@@ -173,6 +174,7 @@ export function buildPublicCaseView(params: {
       outlet: kase.story.outlet,
       draftHeadline: kase.story.draftHeadline,
       context: kase.story.context,
+      ...(kase.story.outcomeNouns ? { outcomeNouns: { ...kase.story.outcomeNouns } } : {}),
     },
     programs: {
       A: kase.programs.A,

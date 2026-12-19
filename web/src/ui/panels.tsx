@@ -1,16 +1,40 @@
+import { useState } from "react";
 import { CONSENT_PARAGRAPHS, DEMO_WARNING, JUDGE_NOTE, RETURN_TEXT } from "./copy";
 import type { NextView } from "../types";
+
+export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          const write = typeof navigator !== "undefined" ? navigator.clipboard?.writeText(text) : undefined;
+          if (!write) { setState("failed"); return; }
+          write.then(() => setState("done"), () => setState("failed"));
+        }}
+      >
+        {label}
+      </button>
+      <span role="status">{state === "done" ? "Copied." : state === "failed" ? "Copy did not work. Select the code and copy it by hand." : ""}</span>
+    </>
+  );
+}
 
 export function ConsentForm({
   inviteHint,
   notice,
+  studyOpen = false,
   onAccept,
   onDecline,
+  onBack,
 }: {
   inviteHint: string | null;
   notice: string | null;
+  studyOpen?: boolean;
   onAccept: (code: string) => void;
   onDecline: () => void;
+  onBack?: () => void;
 }) {
   return (
     <form
@@ -29,8 +53,9 @@ export function ConsentForm({
       {inviteHint ? <p>{inviteHint}</p> : null}
       <label>
         Invitation code
-        <input name="code" autoComplete="off" required />
+        <input name="code" autoComplete="off" required={!studyOpen} aria-describedby={studyOpen ? "code-hint" : undefined} />
       </label>
+      {studyOpen ? <p id="code-hint">Leave blank to get an anonymous code</p> : null}
       <label>
         <input type="checkbox" name="agree" value="yes" required />
         I agree to take part.
@@ -38,6 +63,7 @@ export function ConsentForm({
       <div className="row">
         <button type="submit">Accept and begin</button>
         <button type="button" onClick={onDecline}>Decline</button>
+        {onBack ? <button type="button" onClick={onBack}>Back</button> : null}
       </div>
       {notice ? <p role="status">{notice}</p> : null}
     </form>
@@ -85,7 +111,7 @@ export function CompletePanel() {
   );
 }
 
-export function DemoIntro({ onBegin }: { onBegin: () => void }) {
+export function DemoIntro({ onBegin, onBack }: { onBegin: () => void; onBack?: () => void }) {
   return (
     <form
       className="stack"
@@ -102,7 +128,10 @@ export function DemoIntro({ onBegin }: { onBegin: () => void }) {
         <input type="checkbox" name="ack" value="yes" required />
         I understand unfinished puzzles are not kept.
       </label>
-      <button type="submit">Open the level map</button>
+      <div className="row">
+        <button type="submit">Open the level map</button>
+        {onBack ? <button type="button" onClick={onBack}>Back</button> : null}
+      </div>
     </form>
   );
 }
@@ -111,10 +140,12 @@ export function CodeForm({
   error,
   onStart,
   onResume,
+  onBack,
 }: {
   error: string | null;
   onStart: () => void;
   onResume: (code: string) => void;
+  onBack?: () => void;
 }) {
   return (
     <div className="stack">
@@ -136,7 +167,21 @@ export function CodeForm({
         <button type="submit">Resume</button>
       </form>
       {error ? <p role="alert">{error}</p> : null}
+      {onBack ? <button type="button" onClick={onBack}>Back</button> : null}
     </div>
+  );
+}
+
+export function ParticipantCodeNotice({ code, onContinue }: { code: string; onContinue: () => void }) {
+  return (
+    <section className="stack">
+      <h2>Your anonymous code</h2>
+      <p>Write this code down. You need it to come back for the delayed form. It is shown once: <strong>{code}</strong></p>
+      <div className="row">
+        <CopyButton text={code} />
+        <button type="button" onClick={onContinue}>I saved it, start the pre-test</button>
+      </div>
+    </section>
   );
 }
 
@@ -145,7 +190,10 @@ export function ResumeNotice({ code, onHide }: { code: string; onHide: () => voi
     <section className="stack">
       <h2>Write this code down</h2>
       <p>This resume code is shown once: <strong>{code}</strong></p>
-      <button type="button" onClick={onHide}>I wrote this down</button>
+      <div className="row">
+        <CopyButton text={code} />
+        <button type="button" onClick={onHide}>I wrote this down</button>
+      </div>
     </section>
   );
 }

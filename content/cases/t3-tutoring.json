@@ -4,7 +4,11 @@
   "story": {
     "outlet": "University Teaching Review",
     "draftHeadline": "Columnist pitch: 'Control arm beat Tutored arm across both revision-attendance tiers.'",
-    "context": "200 students were randomly assigned (100 to Tutored arm A, 100 to Control arm B) at term start. Tutoring increased weekly revision attendance once term began. A columnist broke out figures by revision attendance."
+    "context": "200 students were randomly assigned (100 to Tutored arm A, 100 to Control arm B) at term start. Tutoring increased weekly revision attendance once term began. A columnist broke out figures by revision attendance.",
+    "outcomeNouns": {
+      "pass": "passed",
+      "fail": "did not pass"
+    }
   },
   "programs": {
     "A": "Tutored arm",
@@ -33,7 +37,8 @@
     "splitVariable": {
       "label": "Attended at least 80 percent of revision sessions",
       "postTreatment": true
-    }
+    },
+    "explanation": "Revision attendance happened after random assignment and tutoring raised it. Splitting by attendance breaks the fair trial comparison, so use the overall randomized totals (68/100, 68% vs 52/100, 52%)."
   },
   "hypothetical": true,
   "levels": [

@@ -1,5 +1,12 @@
-import { starCount, starLines } from "../unlock";
+import { puzzleById, starCount, starLines } from "../unlock";
 import type { MapView as MapData } from "../types";
+
+/** A puzzle with several stories is named for the puzzle, not for its first story. */
+export function puzzleTitle(id: string, serverTitle: string): string {
+  const def = puzzleById(id);
+  if (def && def.case_ids.length > 1) return `${def.title} (${def.case_ids.length} stories)`;
+  return serverTitle;
+}
 
 export function MapView({
   map,
@@ -19,7 +26,7 @@ export function MapView({
       <p>Stars never lock a level. Finish every puzzle in a level to open the next. Replays keep the first stars.</p>
       {map.levels.map((level) => (
         <section key={level.level_id} aria-labelledby={`level-${level.level_id}`}>
-          <h3 id={`level-${level.level_id}`}>Level {level.level_id}. {level.name}</h3>
+          <h3 id={`level-${level.level_id}`}>{/^\d+$/.test(level.level_id) ? `Level ${level.level_id}` : level.level_id}: {level.name}</h3>
           <ul className="map">
             {level.puzzles.map((puzzle) => {
               const locked = puzzle.locked === true;
@@ -28,7 +35,7 @@ export function MapView({
               return (
                 <li key={puzzle.puzzle_id}>
                   <p>
-                    <strong>{puzzle.puzzle_id} {puzzle.title}</strong>
+                    <strong>{puzzle.puzzle_id} {puzzleTitle(puzzle.puzzle_id, puzzle.title)}</strong>
                     {locked ? " Locked. Finish the previous level." : complete ? " Complete." : " Open."}
                     {puzzle.active ? " In progress." : ""}
                   </p>

@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Skills Training Digest",
     "draftHeadline": "Term workshop certification report: 79% vs 69% overall.",
-    "context": "Hypothetical term certification counts comparing North Studio (A) and South Studio (B), categorized by session slot logged before the class started."
+    "context": "Hypothetical term certification counts comparing North Studio (A) and South Studio (B), categorized by session slot logged before the class started.",
+    "outcomeNouns": {
+      "pass": "certified",
+      "fail": "not certified"
+    }
   },
   "programs": {
     "A": "North Studio",

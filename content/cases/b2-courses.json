@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Campus Tech Ledger",
     "draftHeadline": "Term online course report: 78% vs 70% overall.",
-    "context": "Hypothetical term completion counts comparing Course North (A) and Course South (B) across full-time and part-time tracks."
+    "context": "Hypothetical term completion counts comparing Course North (A) and Course South (B) across full-time and part-time tracks.",
+    "outcomeNouns": {
+      "pass": "completed",
+      "fail": "did not complete"
+    }
   },
   "programs": {
     "A": "Course North",

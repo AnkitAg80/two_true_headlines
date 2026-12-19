@@ -343,14 +343,41 @@ describe("Live client contract (web/src/api/live.ts -> real server)", () => {
       });
       expect(resp.outcome).toBe("accepted");
       expect(resp.stars).toBeNull();
+      // F-11: outcomeNouns projected cleanly on public story view
+      expect(view.story.outcomeNouns?.pass).toBeTruthy();
+      expect(view.story.outcomeNouns?.fail).toBeTruthy();
+      // F-02: main_deadline_at is ONLY returned while on main-coaching (null on transfers/pre/post/delayed)
       if (phase === "practice" && caseId === "main-coaching") {
+        expect(opened.main_deadline_at).toBeTruthy();
         expect(resp.correction).not.toBeNull();
+        expect(resp.correction!.explanation.length).toBeGreaterThan(20);
       } else {
+        expect(next.main_deadline_at).toBeNull();
+        expect(opened.main_deadline_at).toBeNull();
         expect(resp.correction).toBeNull();
+        if (phase === "practice") {
+          // F-06: guided transfers return non-empty plain-language explanation after filing
+          expect(resp.message.length).toBeGreaterThan(20);
+          expect(resp.message).not.toBe("Filed.");
+        } else {
+          // F-06: test cases NEVER expose explanation or key words
+          expect(resp.message).toBe("Filed. This test does not show a score or a solution.");
+        }
       }
       acceptedCount += 1;
     }
     expect(delayedUnlocked).toBe(true);
     expect(acceptedCount).toBe(13);
+
+    // F-06 content guard: all 15 game cases have explanation; all 9 test cases do NOT
+    const allCases = [...srv.ctx.content.cases.values()];
+    expect(allCases).toHaveLength(24);
+    for (const c of allCases) {
+      if (c.kind === "test") {
+        expect(c.analysis?.explanation, `test case ${c.id} must not have explanation`).toBeUndefined();
+      } else {
+        expect(c.analysis?.explanation?.trim().length, `game case ${c.id} missing explanation`).toBeGreaterThan(20);
+      }
+    }
   });
 });

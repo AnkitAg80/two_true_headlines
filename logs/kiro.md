@@ -92,3 +92,23 @@ Own tests: `sim/tests/backend_gaps.test.ts`, 9/9 green (`npx vitest run sim/test
 
 No defects found. Remaining unverified: browser-level checks (U1, U2, U5) and the deployed service.
 Verdict: B3, B5, B8, B8b, B9a = PASS. Backend pass 2 now covers B1-B9a.
+
+
+---
+## UI FIXES from sim/results/personas.md (kiro as builder, web/ only)
+`npx vitest run web --pool=threads`: 55/55 (all earlier tests unchanged, new `web/tests/ui_fixes.test.ts` covers F-01, F-03, F-04, F-05, F-07, F-08, F-12, F-13, F-14); `tsc --noEmit -p web` clean; `vite build` ok.
+- F-01: App reads `health().study_open`. When true the invitation-code input is not required and shows "Leave blank to get an anonymous code"; consent checkbox stays required. A blank code is sent as `participant_code: ""`; if the response carries `participant_code` it is shown once (ParticipantCodeNotice) with a Copy button before the pre-test starts. Closed study unchanged (code required). Mock reports study_open=false.
+- F-03: deadline shows "About N minutes left (ends 4:57 PM). Reopening does not add time." in local time, refreshed every 30 s, "Main practice time is up." at zero. No ISO text.
+- F-04: marks are proportional out of 20 (30/40 = 15 filled, 26/40 = 13), square glyphs for A and diamond glyphs for B, a partial group never rounds to all or none (ui/marks.ts).
+- F-05: tables compared by program and level id (`sameCells`, own-property only); blank explanation renders no paragraph.
+- F-07: "Pre-test, 2 of 3", "Main practice", "Follow-up story, 2 of 3", "Post-test, 1 of 3", "Delayed form, 1 of 3". Uses `phase_index`/`phase_count` from /next when present, else a client counter (resets on reload, so a mid-phase resume shows 1; ask server to add the two fields).
+- F-08: button "Show a hint" with note "Using a hint skips the On your own star." (shown only when hints are enabled). Hint line prefix "Hint:".
+- F-09: scroll to top on every page or case change.
+- F-10: "display" wording removed; percent shows as "= 75.0%" after the count; correction tables cleaned.
+- F-12: "1 failure", "1 pass" in labels, button names and the live region (the "on on-time" content wording is content, locked, not touched).
+- F-13: map headings "L1: Spot it" / "Level 5: Front page"; L5 card titled "Front page (3 stories)".
+- F-14: Copy button on the resume code and the anonymous code; Back buttons on consent, resume-code and demo screens.
+- F-15: "Back to the level map" (game) or "Leave the preview" (judge) while a puzzle is open.
+- F-16 (partial): radio labels get min-height 44 px and flex alignment; no glossary line added.
+Not done: F-02 (server returns null deadline off the main case; agy), F-06 (content), F-11 (wording of "passes / failures" is shared with the engine copy, left as is).
+Needs from server (agy): accept an empty `participant_code` when study_open (the zod schema is min(1) today), return `participant_code` in the POST /api/sessions response for the issued code, and `study_open` in /api/health. Optional: `phase_index`/`phase_count` in /next.

@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Regional Care Monitor",
     "draftHeadline": "Oakridge Clinic beats Pine Clinic on total recovery: 77% vs 63%.",
-    "context": "Build a hypothetical clinic table with locked totals and intake counts where Oakridge Clinic (B) leads overall while Pine Clinic (A) leads across all risk tiers."
+    "context": "Build a hypothetical clinic table with locked totals and intake counts where Oakridge Clinic (B) leads overall while Pine Clinic (A) leads across all risk tiers.",
+    "outcomeNouns": {
+      "pass": "recovered",
+      "fail": "did not recover"
+    }
   },
   "programs": {
     "A": "Pine Clinic",
@@ -34,7 +38,8 @@
       "reachable": 441,
       "wins": 28,
       "min_swaps": 4
-    }
+    },
+    "explanation": "Totals stayed locked (Pine 63/100 vs Oakridge 77/100). Because Oakridge took 80 low-risk patients versus Pine's 20, shifting passes lets Pine lead both risk groups while Oakridge leads combined."
   },
   "min_swaps": 4,
   "hypothetical": true,

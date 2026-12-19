@@ -109,6 +109,7 @@ export interface CaseStory {
   outlet: string;
   draftHeadline: string;
   context: string;
+  outcomeNouns?: { pass: string; fail: string };
 }
 
 export interface CasePrograms {

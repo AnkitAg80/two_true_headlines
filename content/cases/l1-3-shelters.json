@@ -4,7 +4,11 @@
   "story": {
     "outlet": "City Pet Chronicle",
     "draftHeadline": "Oakwood Shelter beats River Shelter on total 30-day adoptions: 83% vs 67%.",
-    "context": "Hypothetical 30-day adoption counts comparing Oakwood Shelter (A) and River Shelter (B), categorized by pet age logged at intake before the shelter admitted them."
+    "context": "Hypothetical 30-day adoption counts comparing Oakwood Shelter (A) and River Shelter (B), categorized by pet age logged at intake before the shelter admitted them.",
+    "outcomeNouns": {
+      "pass": "adopted",
+      "fail": "not adopted"
+    }
   },
   "programs": {
     "A": "Oakwood Shelter",
@@ -29,7 +33,8 @@
     "limitation": 0
   },
   "analysis": {
-    "pattern": "reversal"
+    "pattern": "reversal",
+    "explanation": "River Shelter led among puppies and kittens (19/20, 95% vs 72/80, 90%) and adult pets (48/80, 60% vs 11/20, 55%), yet Oakwood led overall (83/100 vs 67/100) because Oakwood took far more young pets (80 vs 20). Observational counts cannot guarantee an outcome for any single pet."
   },
   "hypothetical": true,
   "levels": [

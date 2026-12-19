@@ -51,6 +51,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Hospital Y beats Hospital X on total survival: 85.9% vs 73.3%.",
       context:
         "Hypothetical quarterly survival counts comparing Hospital X (A) and Hospital Y (B), categorized by incoming patient severity logged at admission before the hospital treated them.",
+      outcomeNouns: { pass: "survived", fail: "died" },
     },
     programs: { A: "Hospital X", B: "Hospital Y" },
     rows: [
@@ -69,7 +70,11 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.mild", "B.mild"], headline: 2, limitation: 0 },
-    analysis: { pattern: "reversal" },
+    analysis: {
+      pattern: "reversal",
+      explanation:
+        "Hospital X led inside both mild (190/200, 95%) and severe (30/100, 30%) groups, while Hospital Y led overall (275/320, 85.9% vs 220/300, 73.3%) because Y treated far more mild cases (300 vs 200). These observational counts still cannot guarantee an outcome for any single patient.",
+    },
   }),
   fixed({
     id: "l1-2-buses",
@@ -78,6 +83,7 @@ export const CASES: CaseRecord[] = [
       outlet: "Metro Transit Gazette",
       draftHeadline: "Green Line beats Blue Line on weekly on-time share: 90% vs 80%.",
       context: "Hypothetical weekly arrival records comparing Blue Line (A) and Green Line (B) across two schedule tiers.",
+      outcomeNouns: { pass: "on time", fail: "late" },
     },
     programs: { A: "Blue Line", B: "Green Line" },
     rows: [
@@ -96,7 +102,11 @@ export const CASES: CaseRecord[] = [
         "Claim to check: 'Even if the agency only wants to report weekly on-time share, these recorded counts still leave that summary unresolved.'",
     },
     answerKey: { comparison: "by_level", numbers: ["A.peak", "B.peak"], headline: 3, limitation: 3 },
-    analysis: { pattern: "consistent_winner" },
+    analysis: {
+      pattern: "consistent_winner",
+      explanation:
+        "There is no reversal here: Green Line led on peak trips (41/50, 82% vs 36/50, 72%), off-peak trips (49/50, 98% vs 44/50, 88%), and overall (90/100 vs 80/100). The recorded counts answer the weekly summary directly.",
+    },
   }),
   fixed({
     id: "l1-3-shelters",
@@ -106,6 +116,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Oakwood Shelter beats River Shelter on total 30-day adoptions: 83% vs 67%.",
       context:
         "Hypothetical 30-day adoption counts comparing Oakwood Shelter (A) and River Shelter (B), categorized by pet age logged at intake before the shelter admitted them.",
+      outcomeNouns: { pass: "adopted", fail: "not adopted" },
     },
     programs: { A: "Oakwood Shelter", B: "River Shelter" },
     rows: [
@@ -124,7 +135,11 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.adult", "B.adult"], headline: 3, limitation: 0 },
-    analysis: { pattern: "reversal" },
+    analysis: {
+      pattern: "reversal",
+      explanation:
+        "River Shelter led among puppies and kittens (19/20, 95% vs 72/80, 90%) and adult pets (48/80, 60% vs 11/20, 55%), yet Oakwood led overall (83/100 vs 67/100) because Oakwood took far more young pets (80 vs 20). Observational counts cannot guarantee an outcome for any single pet.",
+    },
   }),
   built({
     id: "main-coaching",
@@ -134,6 +149,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Centre B beats Centre A on total pass rate: 74% vs 66%.",
       context:
         "Build a hypothetical town with locked totals and class sizes where Centre B (B) leads overall while Centre A (A) leads across all entry tiers.",
+      outcomeNouns: { pass: "passed", fail: "did not pass" },
     },
     programs: { A: "Centre A", B: "Centre B" },
     rows: [
@@ -151,7 +167,12 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.fnd", "B.fnd"], headline: 2, limitation: 0 },
-    analysis: { pattern: "reversal", build: { reachable: 121, wins: 11, min_swaps: 2 } },
+    analysis: {
+      pattern: "reversal",
+      build: { reachable: 121, wins: 11, min_swaps: 2 },
+      explanation:
+        "Even with locked totals (Centre A 33/50, 66% vs Centre B 37/50, 74%), Centre B had 40 strong-entry students versus 10 at Centre A. Moving passes across groups lets Centre A lead inside both entry groups while Centre B stays ahead combined.",
+    },
     min_swaps: 2,
     controlEnd: cells([
       { id: "adv", label: "Strong at entry", a: [9, 10], b: [32, 40] },
@@ -166,6 +187,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Oakridge Clinic beats Pine Clinic on total recovery: 77% vs 63%.",
       context:
         "Build a hypothetical clinic table with locked totals and intake counts where Oakridge Clinic (B) leads overall while Pine Clinic (A) leads across all risk tiers.",
+      outcomeNouns: { pass: "recovered", fail: "did not recover" },
     },
     programs: { A: "Pine Clinic", B: "Oakridge Clinic" },
     rows: [
@@ -183,7 +205,12 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.low", "B.low"], headline: 2, limitation: 0 },
-    analysis: { pattern: "reversal", build: { reachable: 441, wins: 28, min_swaps: 4 } },
+    analysis: {
+      pattern: "reversal",
+      build: { reachable: 441, wins: 28, min_swaps: 4 },
+      explanation:
+        "Totals stayed locked (Pine 63/100 vs Oakridge 77/100). Because Oakridge took 80 low-risk patients versus Pine's 20, shifting passes lets Pine lead both risk groups while Oakridge leads combined.",
+    },
     min_swaps: 4,
   }),
   built({
@@ -194,6 +221,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "DevWorks Studio beats CodeLab on total placement: 63.75% vs 56.25%.",
       context:
         "Build a hypothetical bootcamp table with locked totals and cohort sizes where DevWorks Studio (B) leads overall while CodeLab (A) leads across all background tiers.",
+      outcomeNouns: { pass: "placed", fail: "not placed" },
     },
     programs: { A: "CodeLab", B: "DevWorks Studio" },
     rows: [
@@ -211,7 +239,12 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.beg", "B.beg"], headline: 2, limitation: 0 },
-    analysis: { pattern: "reversal", build: { reachable: 441, wins: 46, min_swaps: 4 } },
+    analysis: {
+      pattern: "reversal",
+      build: { reachable: 441, wins: 46, min_swaps: 4 },
+      explanation:
+        "Totals stayed locked (CodeLab 45/80 vs DevWorks 51/80). Because DevWorks enrolled 60 experienced applicants versus CodeLab's 20, shifting passes lets CodeLab lead both groups while DevWorks stays ahead overall.",
+    },
     min_swaps: 4,
   }),
   built({
@@ -222,6 +255,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Meadowbrook High beats Crest High on total pass rate: 74% vs 50%.",
       context:
         "Build a hypothetical 3-tier school table with locked totals and band sizes where Meadowbrook High (B) leads overall while Crest High (A) leads across all entry bands.",
+      outcomeNouns: { pass: "passed", fail: "did not pass" },
     },
     programs: { A: "Crest High", B: "Meadowbrook High" },
     rows: [
@@ -240,7 +274,12 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.mid", "B.mid"], headline: 2, limitation: 0 },
-    analysis: { pattern: "reversal", build: { reachable: 82522, wins: 597, min_swaps: 5 } },
+    analysis: {
+      pattern: "reversal",
+      build: { reachable: 82522, wins: 597, min_swaps: 5 },
+      explanation:
+        "Totals stayed locked (Crest 50/100 vs Meadowbrook 74/100). With three entry bands and Meadowbrook holding 60 strong-entry students versus 10 at Crest, shifting passes lets Crest lead every band while Meadowbrook leads combined.",
+    },
     min_swaps: 5,
   }),
   built({
@@ -251,6 +290,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "BrightPath Tutors beats Apex Tutors on total pass rate: 74.3% vs 51.4%.",
       context:
         "Build a hypothetical 3-tier tutoring table with locked totals and band sizes where BrightPath Tutors (B) leads overall while Apex Tutors (A) leads across all baseline bands.",
+      outcomeNouns: { pass: "passed", fail: "did not pass" },
     },
     programs: { A: "Apex Tutors", B: "BrightPath Tutors" },
     rows: [
@@ -270,7 +310,12 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.strong", "B.strong"], headline: 2, limitation: 0 },
-    analysis: { pattern: "reversal", build: { reachable: 35574, wins: 113, min_swaps: 6 } },
+    analysis: {
+      pattern: "reversal",
+      build: { reachable: 35574, wins: 113, min_swaps: 6 },
+      explanation:
+        "Totals stayed locked (Apex 36/70 vs BrightPath 52/70). Because BrightPath had 40 strong learners versus 10 at Apex, shifting passes lets Apex lead all three bands while BrightPath stays ahead overall.",
+    },
     min_swaps: 6,
   }),
   built({
@@ -281,6 +326,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Southbay General beats Harbor Med on total survival: 70% vs 50%.",
       context:
         "Build a hypothetical 3-tier hospital table with locked totals and acuity sizes where Southbay General (B) leads overall while Harbor Med (A) leads across all acuity tiers.",
+      outcomeNouns: { pass: "survived", fail: "died" },
     },
     programs: { A: "Harbor Med", B: "Southbay General" },
     rows: [
@@ -299,7 +345,12 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.severe", "B.severe"], headline: 2, limitation: 0 },
-    analysis: { pattern: "reversal", build: { reachable: 287091, wins: 193, min_swaps: 7 } },
+    analysis: {
+      pattern: "reversal",
+      build: { reachable: 287091, wins: 193, min_swaps: 7 },
+      explanation:
+        "Totals stayed locked (Harbor 50/100 vs Southbay 70/100). Because Southbay treated 50 mild cases versus 20 at Harbor, shifting passes lets Harbor lead all three acuity groups while Southbay stays ahead combined.",
+    },
     min_swaps: 7,
   }),
   fixed({
@@ -309,6 +360,7 @@ export const CASES: CaseRecord[] = [
       outlet: "Varsity Sports Desk",
       draftHeadline: "Player P sank more free throws than Player Q over the season: 70 vs 60 made shots.",
       context: "Hypothetical season free-throw counts comparing Player P (A) and Player Q (B) across home and away arenas.",
+      outcomeNouns: { pass: "made", fail: "missed" },
     },
     programs: { A: "Player P", B: "Player Q" },
     rows: [
@@ -326,7 +378,12 @@ export const CASES: CaseRecord[] = [
         "Claim to check: 'Even though the desk only wants to report who made more season free throws, the table counts alone cannot settle that tally.'",
     },
     answerKey: { comparison: "overall", numbers: ["A.overall", "B.overall"], headline: 0, limitation: 3 },
-    analysis: { pattern: "overall_correct", misleading_headline_ids: [1, 2, 3] },
+    analysis: {
+      pattern: "overall_correct",
+      misleading_headline_ids: [1, 2, 3],
+      explanation:
+        "Because the question asks for total made free throws over the season, the combined counts (70 vs 60) answer it directly. Splitting by arena adds nothing to that tally.",
+    },
   }),
   fixed({
     id: "t3-tutoring",
@@ -336,6 +393,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Columnist pitch: 'Control arm beat Tutored arm across both revision-attendance tiers.'",
       context:
         "200 students were randomly assigned (100 to Tutored arm A, 100 to Control arm B) at term start. Tutoring increased weekly revision attendance once term began. A columnist broke out figures by revision attendance.",
+      outcomeNouns: { pass: "passed", fail: "did not pass" },
     },
     programs: { A: "Tutored arm", B: "Control arm" },
     rows: [
@@ -353,7 +411,12 @@ export const CASES: CaseRecord[] = [
         "Claim to check: 'Comparing arms within high-attendance and low-attendance rows gives a cleaner causal check than using overall trial counts.'",
     },
     answerKey: { comparison: "overall", numbers: ["A.overall", "B.overall"], headline: 0, limitation: 2 },
-    analysis: { pattern: "mediator", splitVariable: { label: "Attended at least 80 percent of revision sessions", postTreatment: true } },
+    analysis: {
+      pattern: "mediator",
+      splitVariable: { label: "Attended at least 80 percent of revision sessions", postTreatment: true },
+      explanation:
+        "Revision attendance happened after random assignment and tutoring raised it. Splitting by attendance breaks the fair trial comparison, so use the overall randomized totals (68/100, 68% vs 52/100, 52%).",
+    },
   }),
   fixed({
     id: "l4-3-districts",
@@ -363,6 +426,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "State summary pitch: 'Senior graduation shows a 10-point gap across districts: 85% vs 75%.'",
       context:
         "Hypothetical senior graduation counts comparing West District (A) and Eastside District (B), 200 seniors per district, across honors and general tracks.",
+      outcomeNouns: { pass: "graduated", fail: "did not graduate" },
     },
     programs: { A: "West District", B: "Eastside District" },
     rows: [
@@ -381,7 +445,11 @@ export const CASES: CaseRecord[] = [
         "Claim to check: 'Because one district has the higher overall graduation rate, that district must also outperform its rival across both academic tracks.'",
     },
     answerKey: { comparison: "overall", numbers: ["A.overall", "B.overall"], headline: 1, limitation: 1 },
-    analysis: { pattern: "reversal" },
+    analysis: {
+      pattern: "reversal",
+      explanation:
+        "Because the diploma-budget question asks for overall graduation share across all enrolled seniors, the combined totals (Eastside 170/200, 85% vs West 150/200, 75%) answer that exact scope — even though West led inside both tracks because the track sizes differ.",
+    },
   }),
   fixed({
     id: "l5-1-batteries",
@@ -391,6 +459,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "VoltCore Pack beats PeakCell on total five-year battery checks: 80% vs 70%.",
       context:
         "Hypothetical five-year battery records comparing VoltCore Pack (A) and PeakCell (B), categorized by regional climate zone logged before the installation.",
+      outcomeNouns: { pass: "passed", fail: "did not pass" },
     },
     programs: { A: "VoltCore Pack", B: "PeakCell" },
     rows: [
@@ -409,7 +478,11 @@ export const CASES: CaseRecord[] = [
       ),
     },
     answerKey: { comparison: "by_level", numbers: ["A.cold", "B.cold"], headline: 3, limitation: 0 },
-    analysis: { pattern: "reversal" },
+    analysis: {
+      pattern: "reversal",
+      explanation:
+        "PeakCell led in both mild-climate (27/30, 90% vs 102/120, 85%) and cold-climate (78/120, 65% vs 18/30, 60%) zones, while VoltCore led overall (120/150, 80% vs 105/150, 70%) because VoltCore had more mild-climate packs (120 vs 30).",
+    },
   }),
   fixed({
     id: "l5-2-libraries",
@@ -418,6 +491,7 @@ export const CASES: CaseRecord[] = [
       outlet: "Civic Data Review",
       draftHeadline: "Monthly library on-time return audit shows a 10-point gap: 82.5% vs 72.5%.",
       context: "Hypothetical monthly return counts comparing Midtown Branch (A) and Harbor Branch (B) across print books and media items.",
+      outcomeNouns: { pass: "returned on time", fail: "returned late" },
     },
     programs: { A: "Midtown Branch", B: "Harbor Branch" },
     rows: [
@@ -435,7 +509,11 @@ export const CASES: CaseRecord[] = [
         "Claim to check: 'Even though the director only wants monthly overall on-time return share, the table counts alone cannot settle that summary.'",
     },
     answerKey: { comparison: "overall", numbers: ["A.overall", "B.overall"], headline: 0, limitation: 3 },
-    analysis: { pattern: "overall_correct" },
+    analysis: {
+      pattern: "overall_correct",
+      explanation:
+        "Both print books and media items agree with the combined totals (Midtown 99/120, 82.5% vs Harbor 87/120, 72.5%), so the overall rate directly answers the director's monthly audit.",
+    },
   }),
   fixed({
     id: "l5-3-reminders",
@@ -445,6 +523,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Commentator pitch: 'No-SMS arm beat SMS-reminder arm across both online-confirmation tiers.'",
       context:
         "200 patients were randomly assigned (100 to No-SMS arm A, 100 to SMS-reminder arm B) before annual checkups. Reminders prompted more online confirmations following randomization. A commentator broke out attendance by online confirmation.",
+      outcomeNouns: { pass: "attended", fail: "missed" },
     },
     programs: { A: "No-SMS arm", B: "SMS-reminder arm" },
     rows: [
@@ -462,7 +541,12 @@ export const CASES: CaseRecord[] = [
         "Claim to check: 'Comparing arms within confirmed and unconfirmed rows gives a cleaner causal check than using overall trial counts.'",
     },
     answerKey: { comparison: "overall", numbers: ["A.overall", "B.overall"], headline: 1, limitation: 2 },
-    analysis: { pattern: "mediator", splitVariable: { label: "Confirmed appointment online", postTreatment: true } },
+    analysis: {
+      pattern: "mediator",
+      splitVariable: { label: "Confirmed appointment online", postTreatment: true },
+      explanation:
+        "Online confirmation happened after random assignment and was increased by the SMS reminders. Splitting by confirmation breaks the fair trial comparison, so use the overall randomized totals (SMS 81/100, 81% vs No-SMS 63/100, 63%).",
+    },
   }),
   fixed({
     id: "a1-airlines",
@@ -472,6 +556,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Monthly airline punctuality report: 85% vs 75% overall.",
       context:
         "Hypothetical monthly arrival counts comparing AirPeak (A) and SkyLine Air (B), categorized by route weather logged before the flight departed.",
+      outcomeNouns: { pass: "on time", fail: "late" },
     },
     programs: { A: "AirPeak", B: "SkyLine Air" },
     rows: [
@@ -499,6 +584,7 @@ export const CASES: CaseRecord[] = [
       outlet: "City Business Weekly",
       draftHeadline: "Monthly courier delivery report: 82% vs 74% overall.",
       context: "Hypothetical monthly delivery counts comparing SwiftBox (A) and RapidRun (B) across weekday and weekend shifts.",
+      outcomeNouns: { pass: "on time", fail: "late" },
     },
     programs: { A: "SwiftBox", B: "RapidRun" },
     rows: [
@@ -526,6 +612,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Monthly rail punctuality report: 87% vs 77% overall.",
       context:
         "Hypothetical monthly arrival counts comparing Coastal Rail (A) and Valley Rail (B), categorized by service tier logged before the train departed.",
+      outcomeNouns: { pass: "on time", fail: "late" },
     },
     programs: { A: "Coastal Rail", B: "Valley Rail" },
     rows: [
@@ -554,6 +641,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Clinic patient recovery report: 80% vs 70% overall.",
       context:
         "Hypothetical clinic recovery counts comparing Treatment Alpha (A) and Treatment Beta (B), categorized by baseline risk recorded before the clinic started care.",
+      outcomeNouns: { pass: "recovered", fail: "did not recover" },
     },
     programs: { A: "Treatment Alpha", B: "Treatment Beta" },
     rows: [
@@ -581,6 +669,7 @@ export const CASES: CaseRecord[] = [
       outlet: "Campus Tech Ledger",
       draftHeadline: "Term online course report: 78% vs 70% overall.",
       context: "Hypothetical term completion counts comparing Course North (A) and Course South (B) across full-time and part-time tracks.",
+      outcomeNouns: { pass: "completed", fail: "did not complete" },
     },
     programs: { A: "Course North", B: "Course South" },
     rows: [
@@ -608,6 +697,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Term workshop certification report: 79% vs 69% overall.",
       context:
         "Hypothetical term certification counts comparing North Studio (A) and South Studio (B), categorized by session slot logged before the class started.",
+      outcomeNouns: { pass: "certified", fail: "not certified" },
     },
     programs: { A: "North Studio", B: "South Studio" },
     rows: [
@@ -636,6 +726,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Graduate job placement report: 80.0% vs 69.6% overall.",
       context:
         "Hypothetical 6-month job-placement counts comparing Cedar College (A) and Maple College (B), categorized by degree field declared years before the class graduated.",
+      outcomeNouns: { pass: "placed", fail: "not placed" },
     },
     programs: { A: "Cedar College", B: "Maple College" },
     rows: [
@@ -663,6 +754,7 @@ export const CASES: CaseRecord[] = [
       outlet: "Manufacturing Daily",
       draftHeadline: "Weekly factory inspection report: 76% vs 68% overall.",
       context: "Hypothetical weekly inspection counts comparing Day Shift (A) and Night Shift (B) across standard and precision product lines.",
+      outcomeNouns: { pass: "passed", fail: "failed" },
     },
     programs: { A: "Day Shift", B: "Night Shift" },
     rows: [
@@ -690,6 +782,7 @@ export const CASES: CaseRecord[] = [
       draftHeadline: "Blogger pitch: 'Control arm beat Study-app arm across both quiz-completion tiers.'",
       context:
         "200 students were randomly assigned (100 to Study-app arm A, 100 to Control arm B) before a certification exam. The app nudged more practice quiz completion following randomization. A blogger broke out figures by quiz completion.",
+      outcomeNouns: { pass: "passed", fail: "did not pass" },
     },
     programs: { A: "Study-app arm", B: "Control arm" },
     rows: [

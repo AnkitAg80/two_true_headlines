@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Regional Rail Monitor",
     "draftHeadline": "Monthly rail punctuality report: 87% vs 77% overall.",
-    "context": "Hypothetical monthly arrival counts comparing Coastal Rail (A) and Valley Rail (B), categorized by service tier logged before the train departed."
+    "context": "Hypothetical monthly arrival counts comparing Coastal Rail (A) and Valley Rail (B), categorized by service tier logged before the train departed.",
+    "outcomeNouns": {
+      "pass": "on time",
+      "fail": "late"
+    }
   },
   "programs": {
     "A": "Coastal Rail",

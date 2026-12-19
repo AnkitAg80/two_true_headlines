@@ -67,7 +67,9 @@ describe("Deploy readiness (live web/dist + STUDY_OPEN + env config)", () => {
 
     const healthRes = await fetch(`${baseUrl}/api/health`);
     expect(healthRes.status).toBe(200);
-    expect((await healthRes.json()).ok).toBe(true);
+    const healthJson = await healthRes.json();
+    expect(healthJson.ok).toBe(true);
+    expect(healthJson.study_open).toBe(false);
   });
 
   it("STUDY_OPEN=false enforces allowlist; STUDY_OPEN=true issues random anonymous codes, stores hash only, allows resume, preserves allowlist", async () => {
@@ -118,6 +120,8 @@ describe("Deploy readiness (live web/dist + STUDY_OPEN + env config)", () => {
       sessionCreateRateLimit: false,
     });
     const openUrl = await listen(open.app, () => open.ctx.db.close());
+    // F-01: GET /api/health advertises study_open: true
+    expect((await (await fetch(`${openUrl}/api/health`)).json()).study_open).toBe(true);
 
     // Declined consent still refused with 0 rows
     const declined = await fetch(`${openUrl}/api/sessions`, {

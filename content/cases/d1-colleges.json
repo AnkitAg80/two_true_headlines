@@ -4,7 +4,11 @@
   "story": {
     "outlet": "State Higher-Ed Monitor",
     "draftHeadline": "Graduate job placement report: 80.0% vs 69.6% overall.",
-    "context": "Hypothetical 6-month job-placement counts comparing Cedar College (A) and Maple College (B), categorized by degree field declared years before the class graduated."
+    "context": "Hypothetical 6-month job-placement counts comparing Cedar College (A) and Maple College (B), categorized by degree field declared years before the class graduated.",
+    "outcomeNouns": {
+      "pass": "placed",
+      "fail": "not placed"
+    }
   },
   "programs": {
     "A": "Cedar College",

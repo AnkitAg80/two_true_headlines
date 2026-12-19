@@ -4,7 +4,11 @@
   "story": {
     "outlet": "The Metro Flyer",
     "draftHeadline": "Monthly airline punctuality report: 85% vs 75% overall.",
-    "context": "Hypothetical monthly arrival counts comparing AirPeak (A) and SkyLine Air (B), categorized by route weather logged before the flight departed."
+    "context": "Hypothetical monthly arrival counts comparing AirPeak (A) and SkyLine Air (B), categorized by route weather logged before the flight departed.",
+    "outcomeNouns": {
+      "pass": "on time",
+      "fail": "late"
+    }
   },
   "programs": {
     "A": "AirPeak",

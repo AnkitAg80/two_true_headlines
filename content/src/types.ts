@@ -35,7 +35,12 @@ export interface CaseRecord {
   id: string;
   kind: Kind;
   hypothetical: true;
-  story: { outlet: string; draftHeadline: string; context: string };
+  story: {
+    outlet: string;
+    draftHeadline: string;
+    context: string;
+    outcomeNouns?: { pass: string; fail: string };
+  };
   programs: { A: string; B: string };
   levels: LevelDef[];
   commit: {

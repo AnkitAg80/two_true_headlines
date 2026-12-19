@@ -23,7 +23,12 @@ export interface RawCaseRecord {
   id: string;
   kind: "build" | "transfer" | "test";
   hypothetical: true;
-  story: { outlet: string; draftHeadline: string; context: string };
+  story: {
+    outlet: string;
+    draftHeadline: string;
+    context: string;
+    outcomeNouns?: { pass: string; fail: string };
+  };
   programs: { A: string; B: string };
   levels: Level[];
   commit: {
@@ -131,7 +136,10 @@ export function normalizeCase(raw: RawCaseRecord): Case {
   const base = {
     id: raw.id,
     hypothetical: true as const,
-    story: { ...raw.story },
+    story: {
+      ...raw.story,
+      ...(raw.story.outcomeNouns ? { outcomeNouns: { ...raw.story.outcomeNouns } } : {}),
+    },
     programs: { ...raw.programs },
     levels: raw.levels.map((l) => ({ ...l })),
     commit: { ...raw.commit },
@@ -356,7 +364,12 @@ export interface PublicCase {
   id: string;
   kind: "build" | "transfer" | "test";
   hypothetical: true;
-  story: { outlet: string; draftHeadline: string; context: string };
+  story: {
+    outlet: string;
+    draftHeadline: string;
+    context: string;
+    outcomeNouns?: { pass: string; fail: string };
+  };
   programs: { A: string; B: string };
   levels: Level[];
   commit: {
@@ -375,7 +388,10 @@ export function buildPublicCase(kase: Case): PublicCase {
     id: kase.id,
     kind: kase.kind,
     hypothetical: true,
-    story: { ...kase.story },
+    story: {
+      ...kase.story,
+      ...(kase.story.outcomeNouns ? { outcomeNouns: { ...kase.story.outcomeNouns } } : {}),
+    },
     programs: { ...kase.programs },
     levels: kase.levels.map((l) => ({ ...l })),
     commit: {

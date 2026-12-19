@@ -241,7 +241,11 @@ export function createApp(config: ServerConfig = {}, staticDir?: string): Create
   // Health route (no study data, no cache needed)
   app.get("/api/health", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json({ ok: true, content_version: ctx.content.manifest.content_version });
+    res.json({
+      ok: true,
+      content_version: ctx.content.manifest.content_version,
+      study_open: ctx.config.studyOpen,
+    });
   });
 
   // Security headers + no-store + Origin check for all /api/* routes

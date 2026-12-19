@@ -146,3 +146,17 @@ Aligned `server/` to match the UI's canonical wire contract verbatim without edi
   - `npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --noUncheckedIndexedAccess --esModuleInterop --skipLibCheck --types node server/src/index.ts` → **exit 0**.
   - `npx vitest run server --pool=threads` → **exit 0** (`Test Files 3 passed (3)`, `Tests 12 passed (12)`, `9.04s`): `deploy.test.ts` (3/3), `contract_live.test.ts` (2/2), `backend.test.ts` (7/7).
 - `web/`, `engine/`, `content/`, `docs/`, `analysis/`, and `package.json` untouched.
+
+### Persona Fixes: F-01, F-02, F-06, F-11 (`server/` + `content/`) (2026-12-19, agy)
+- **F-01 (`server/src/app.ts`)**: `GET /api/health` now returns `{ ok: true, content_version, study_open: boolean }`. Verified `POST /api/sessions` with omitted/blank `participant_code` when `STUDY_OPEN=true` issues and returns random `participant_code` once (hash-only in SQLite).
+- **F-02 (`server/src/study.ts`)**: `nextInfoFromDerived()` and `processEvents()` now return `main_deadline_at: null` whenever `step.is_main` is `false` (transfers, pre, post, delayed), while keeping `sessions.main_deadline_at` persisted for timeout derivation and export.
+- **F-06 (`content/src/cases.ts` + regenerated `content/cases/*.json`)**: Added concise, plain-language `analysis.explanation` to all 15 game cases (`main-coaching`, `t1-hospitals`, `t2-freethrows`, `t3-tutoring`, `l1-2-buses`, `l1-3-shelters`, `l2-2-clinics`, `l2-3-bootcamps`, `l3-1-schools`, `l3-2-tutors`, `l3-3-hospitals`, `l4-3-districts`, `l5-1-batteries`, `l5-2-libraries`, `l5-3-reminders`). Left all 9 test cases (`a1..a3`, `b1..b3`, `d1..d3`) with NO `analysis.explanation` so zero answer-key words appear on test forms.
+- **F-11 (`content/src/types.ts`, `content/src/cases.ts`, `server/src/types.ts`, `server/src/content.ts`, `server/src/wire.ts`)**: Added optional `story.outcomeNouns: { pass: string; fail: string }` on all 24 stories (e.g., `{ pass: "on time", fail: "late" }`, `{ pass: "survived", fail: "died" }`, `{ pass: "made", fail: "missed" }`) and passed it through `normalizeCase()`, `buildPublicCase()`, and `buildPublicCaseView()`. Field name for kiro (`web/`): `view.story.outcomeNouns?: { pass: string; fail: string }`.
+- **Tests added**:
+  - `server/tests/deploy.test.ts`: verifies `GET /api/health` returns `study_open: false` when closed and `study_open: true` when open.
+  - `server/tests/contract_live.test.ts`: verifies `F-02` (`main_deadline_at` non-null only on `main-coaching`, `null` on pre/transfers/post/delayed in both `next` and `events`), `F-06` (all 15 game cases have `analysis.explanation` >20 chars, all 9 test cases have `undefined`, guided transfer returns explanation in `message`, test cases return fixed cold string), and `F-11` (`view.story.outcomeNouns` present on public view).
+- **Verification**:
+  - `npm run validate:content` → **exit 0** (`content ok: 24 cases, blind 0.2604166666666667`, all Round 3–5 gates pass).
+  - `npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --noUncheckedIndexedAccess --esModuleInterop --skipLibCheck --types node server/src/index.ts` → **exit 0**.
+  - `npx vitest run content server --pool=threads` → **exit 0** (`Test Files 4 passed (4)`, `Tests 18 passed (18)`, `9.60s`).
+- `web/`, `engine/`, `docs/`, `analysis/`, and `package.json` untouched.

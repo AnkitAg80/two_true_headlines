@@ -4,7 +4,11 @@
   "story": {
     "outlet": "Tech Consumer Weekly",
     "draftHeadline": "VoltCore Pack beats PeakCell on total five-year battery checks: 80% vs 70%.",
-    "context": "Hypothetical five-year battery records comparing VoltCore Pack (A) and PeakCell (B), categorized by regional climate zone logged before the installation."
+    "context": "Hypothetical five-year battery records comparing VoltCore Pack (A) and PeakCell (B), categorized by regional climate zone logged before the installation.",
+    "outcomeNouns": {
+      "pass": "passed",
+      "fail": "did not pass"
+    }
   },
   "programs": {
     "A": "VoltCore Pack",
@@ -29,7 +33,8 @@
     "limitation": 0
   },
   "analysis": {
-    "pattern": "reversal"
+    "pattern": "reversal",
+    "explanation": "PeakCell led in both mild-climate (27/30, 90% vs 102/120, 85%) and cold-climate (78/120, 65% vs 18/30, 60%) zones, while VoltCore led overall (120/150, 80% vs 105/150, 70%) because VoltCore had more mild-climate packs (120 vs 30)."
   },
   "hypothetical": true,
   "levels": [
