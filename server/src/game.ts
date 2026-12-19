@@ -1,5 +1,10 @@
 import type { AppContext } from "./context.js";
-import { buildPublicCase, caseExplanation } from "./content.js";
+import {
+  buildPublicCaseView,
+  makeWireCorrection,
+  type WireEventResult,
+  type WireResponseResult,
+} from "./wire.js";
 import type {
   Case,
   Commit,
@@ -30,7 +35,7 @@ import { writeTx } from "./study.js";
 
 export type GameIdentity =
   | { kind: "coded"; player_id: string }
-  | { kind: "demo"; demo_session_id: string };
+  | { kind: "demo"; demo_session_id: string; mode: "demo" | "judge_demo" };
 
 export interface GameEventsRequest {
   case_id: string;
@@ -193,58 +198,60 @@ function computePuzzleStars(
 // Sessions
 // ---------------------------------------------------------------------------
 
+export type GameSessionBody =
+  | { action: "start" }
+  | { action: "resume"; resume_code: string }
+  | { action: "demo" }
+  | { action: "judge_demo" };
+
 export function startOrResumeGameSession(
   ctx: AppContext,
-  body: { mode?: "coded" | "demo"; game_code?: string },
-): { identity: GameIdentity; response: Record<string, unknown> } {
-  const mode = body.mode ?? (body.game_code ? "coded" : "demo");
-  if (mode === "demo") {
+  body: GameSessionBody,
+): { identity: GameIdentity; response: { player_id: string; mode: "coded" | "demo" | "judge_demo"; resume_code: string | null } } {
+  if (body.action === "demo" || body.action === "judge_demo") {
     const demoId = randomId(16);
-    ctx.demo.demo_sessions.add(demoId);
+    const mode = body.action;
+    ctx.demo.demo_sessions.set(demoId, mode);
     return {
-      identity: { kind: "demo", demo_session_id: demoId },
+      identity: { kind: "demo", demo_session_id: demoId, mode },
       response: {
-        mode: "demo",
-        demo_session_id: demoId,
-        content_version: ctx.content.manifest.content_version,
-        warning: "Anonymous demo progress is stored only in this browser. Server expiry loses unfinished work.",
+        player_id: demoId,
+        mode,
+        resume_code: null,
       },
     };
   }
 
   return writeTx(ctx, () => {
     const now = ctx.now();
-    if (body.game_code) {
-      const hash = sha256Hex(body.game_code);
+    if (body.action === "resume") {
+      const hash = sha256Hex(body.resume_code);
       const existing = ctx.db
         .prepare(`SELECT player_id FROM game_players WHERE game_code_hash = ?`)
         .get(hash) as unknown as { player_id: string } | undefined;
-      if (!existing) throw new HttpError(401, "invalid_game_code");
+      if (!existing) throw new HttpError(401, "unknown_code");
       return {
         identity: { kind: "coded", player_id: existing.player_id },
         response: {
-          mode: "coded",
           player_id: existing.player_id,
-          content_version: ctx.content.manifest.content_version,
-          resumed: true,
+          mode: "coded",
+          resume_code: null,
         },
       };
     }
 
     const playerId = randomId(16);
-    const gameCode = randomToken(18);
-    const hash = sha256Hex(gameCode);
+    const resumeCode = randomToken(18);
+    const hash = sha256Hex(resumeCode);
     ctx.db
       .prepare(`INSERT INTO game_players (player_id, game_code_hash, created_at) VALUES (?, ?, ?)`)
       .run(playerId, hash, now);
     return {
       identity: { kind: "coded", player_id: playerId },
       response: {
-        mode: "coded",
         player_id: playerId,
-        game_code: gameCode, // displayed once
-        content_version: ctx.content.manifest.content_version,
-        resumed: false,
+        mode: "coded",
+        resume_code: resumeCode, // displayed once
       },
     };
   });
@@ -256,32 +263,33 @@ export function startOrResumeGameSession(
 
 export function getGameMap(ctx: AppContext, identity: GameIdentity | null): Record<string, unknown> {
   const manifest = ctx.content.manifest.game;
-  const levels = manifest.levels.map((lvl) => ({
-    level_id: lvl.level_id,
-    name: lvl.name,
-    puzzles: lvl.puzzles.map((p) => {
-      const firstCase = ctx.content.cases.get(p.case_ids[0] ?? "");
-      return {
-        puzzle_id: p.puzzle_id,
-        story_count: p.case_ids.length,
-        kind: p.case_ids.length > 1 ? "final" : (firstCase?.kind ?? "transfer"),
-        hints_enabled: p.hint_policy === "enabled",
-      };
-    }),
-  }));
+  const clientSide = !identity || identity.kind === "demo";
 
-  if (!identity || identity.kind === "demo") {
+  if (clientSide) {
     return {
       content_version: manifest.content_version,
-      mode: "demo",
-      levels,
-      expiry_warning: "Unfinished anonymous runs expire from server memory. Completed progress stays in localStorage on this browser.",
+      progress_source: "client",
+      levels: manifest.levels.map((lvl) => ({
+        level_id: lvl.level_id,
+        name: lvl.name,
+        puzzles: lvl.puzzles.map((p) => {
+          const firstCase = ctx.content.cases.get(p.case_ids[0] ?? "");
+          return {
+            puzzle_id: p.puzzle_id,
+            title: firstCase?.story.outlet ?? p.puzzle_id,
+            locked: null,
+            complete: null,
+            stars: null,
+            active: false,
+          };
+        }),
+      })),
     };
   }
 
   const progressRows = ctx.db
     .prepare(
-      `SELECT puzzle_id, right_call, on_your_own, looked_first, completed_at
+      `SELECT puzzle_id, right_call, on_your_own, looked_first
        FROM game_progress WHERE player_id = ? AND content_version = ?`,
     )
     .all(identity.player_id, manifest.content_version) as unknown as {
@@ -289,50 +297,53 @@ export function getGameMap(ctx: AppContext, identity: GameIdentity | null): Reco
     right_call: number;
     on_your_own: number;
     looked_first: number;
-    completed_at: number;
   }[];
 
-  const completedIds = progressRows.map((r) => r.puzzle_id);
-  const unlocked = ctx.engine.unlockedLevels(manifest, {
-    content_version: manifest.content_version,
-    puzzle_ids: completedIds,
-  });
-
-  const activeRuns = ctx.db
-    .prepare(
-      `SELECT run_id, puzzle_id, last_seq FROM game_runs
-       WHERE player_id = ? AND content_version = ? AND status = 'active'`,
-    )
-    .all(identity.player_id, manifest.content_version) as unknown as {
-    run_id: string;
-    puzzle_id: string;
-    last_seq: number;
-  }[];
-
-  const progress: Record<string, { right_call: boolean; on_your_own: boolean; looked_first: boolean; completed_at: string }> = {};
-  let totalStars = 0;
+  const progressByPuzzle = new Map<string, { right_call: boolean; on_your_own: boolean; looked_first: boolean }>();
   for (const r of progressRows) {
-    const rc = r.right_call === 1;
-    const oyo = r.on_your_own === 1;
-    const lf = r.looked_first === 1;
-    totalStars += (rc ? 1 : 0) + (oyo ? 1 : 0) + (lf ? 1 : 0);
-    progress[r.puzzle_id] = {
-      right_call: rc,
-      on_your_own: oyo,
-      looked_first: lf,
-      completed_at: iso(r.completed_at),
-    };
+    progressByPuzzle.set(r.puzzle_id, {
+      right_call: r.right_call === 1,
+      on_your_own: r.on_your_own === 1,
+      looked_first: r.looked_first === 1,
+    });
   }
+  const unlockedLevels = new Set(
+    ctx.engine.unlockedLevels(manifest, {
+      content_version: manifest.content_version,
+      puzzle_ids: [...progressByPuzzle.keys()],
+    }),
+  );
+
+  const activePuzzleIds = new Set(
+    (
+      ctx.db
+        .prepare(
+          `SELECT puzzle_id FROM game_runs
+           WHERE player_id = ? AND content_version = ? AND status = 'active'`,
+        )
+        .all(identity.player_id, manifest.content_version) as unknown as { puzzle_id: string }[]
+    ).map((r) => r.puzzle_id),
+  );
 
   return {
     content_version: manifest.content_version,
-    mode: "coded",
-    levels,
-    unlocked_levels: unlocked,
-    progress,
-    total_stars: totalStars,
-    max_stars: manifest.levels.reduce((acc, l) => acc + l.puzzles.length * 3, 0),
-    active_runs: activeRuns,
+    progress_source: "server",
+    levels: manifest.levels.map((lvl) => ({
+      level_id: lvl.level_id,
+      name: lvl.name,
+      puzzles: lvl.puzzles.map((p) => {
+        const firstCase = ctx.content.cases.get(p.case_ids[0] ?? "");
+        const award = progressByPuzzle.get(p.puzzle_id) ?? null;
+        return {
+          puzzle_id: p.puzzle_id,
+          title: firstCase?.story.outlet ?? p.puzzle_id,
+          locked: !unlockedLevels.has(lvl.level_id),
+          complete: award !== null,
+          stars: award,
+          active: activePuzzleIds.has(p.puzzle_id),
+        };
+      }),
+    })),
   };
 }
 
@@ -347,7 +358,7 @@ function buildRunProjection(
   events: readonly GameEventRow[],
   options: readonly GameOptionRow[],
   responses: readonly GameResponseRow[],
-  isJudgeDemo: boolean,
+  _isJudgeDemo: boolean,
 ): Record<string, unknown> {
   const acceptedIds = new Set(responses.map((r) => r.case_id));
   const currentCaseId =
@@ -355,21 +366,24 @@ function buildRunProjection(
   const kase = ctx.content.cases.get(currentCaseId) as Case;
   const caseEvents = gameEngineEvents(events.filter((e) => e.case_id === currentCaseId));
   const replay = ctx.engine.replay(kase, "editor", caseEvents);
+  const projectedOptions = projectOptionsFromRows(ctx, currentCaseId, options);
 
   return {
     run_id: run.run_id,
     puzzle_id: puzzle.puzzle_id,
-    status: run.status,
-    judge_demo: isJudgeDemo,
     last_seq: run.last_seq,
     story_index: puzzle.case_ids.indexOf(currentCaseId),
     story_count: puzzle.case_ids.length,
-    case_id: currentCaseId,
-    public: buildPublicCase(kase),
-    state: replay.state,
-    options: projectOptionsFromRows(ctx, currentCaseId, options),
-    can_edit: kase.kind === "build" && run.status === "active",
-    hints_enabled: puzzle.hint_policy === "enabled" && kase.kind === "build",
+    case: buildPublicCaseView({
+      kase,
+      table: replay.state.cells,
+      controlEnd: null,
+      headlineOptions: projectedOptions.headline.map((o) => ({ token: o.token, label: o.text })),
+      evidenceOptions: projectedOptions.limitation.map((o) => ({ token: o.token, label: o.text })),
+      lastSeq: run.last_seq,
+      interactive: kase.kind === "build" && run.status === "active",
+      hintsEnabled: puzzle.hint_policy === "enabled" && kase.kind === "build",
+    }),
   };
 }
 
@@ -382,12 +396,14 @@ export function createOrResumeRun(
   if (!puzzle) throw new HttpError(404, "unknown_puzzle");
 
   if (body.mode === "judge_demo") {
-    if (identity.kind !== "demo") {
+    if (identity.kind !== "demo" || identity.mode !== "judge_demo") {
       throw new HttpError(403, "judge_demo_anonymous_only");
     }
     if (puzzle.puzzle_id !== "L2-1") {
       throw new HttpError(403, "judge_demo_l2_1_only");
     }
+  } else if (identity.kind === "demo" && identity.mode === "judge_demo") {
+    throw new HttpError(403, "judge_demo_l2_1_only");
   }
 
   const digest = requestDigest({
@@ -727,9 +743,18 @@ function handleEventsOnStore(
   }
 
   store.updateRun("active", seq, null);
-  const receipt: Record<string, unknown> = { last_seq: seq, state, results };
-  store.saveReceipt(req.request_id, digest, receipt, now);
-  return receipt;
+  const lastHint = results.filter((r) => r.type === "hint_shown" && r.hint).at(-1)?.hint ?? null;
+  const receipt: WireEventResult = {
+    last_seq: seq,
+    state: state.cells,
+    rejected: results
+      .filter((r) => r.type === "move_rejected" && r.reason)
+      .map((r) => ({ reason: r.reason! })),
+    hint: lastHint ? { id: lastHint.id, text: lastHint.text } : null,
+    main_deadline_at: null,
+  };
+  store.saveReceipt(req.request_id, digest, receipt as unknown as Record<string, unknown>, now);
+  return receipt as unknown as Record<string, unknown>;
 }
 
 function handleResponseOnStore(
@@ -803,9 +828,17 @@ function handleResponseOnStore(
       goal_met: 0,
     });
     store.updateRun("active", seq, null);
-    const receipt: Record<string, unknown> = { accepted: false, retry: true, last_seq: seq };
-    store.saveReceipt(req.request_id, digest, receipt, now);
-    return receipt;
+    const receipt: WireResponseResult = {
+      last_seq: seq,
+      outcome: "retry",
+      message: "This table is not ready to file. Change the desk and submit again.",
+      correction: null,
+      corrections: null,
+      stars: null,
+      next_case_id: null,
+    };
+    store.saveReceipt(req.request_id, digest, receipt as unknown as Record<string, unknown>, now);
+    return receipt as unknown as Record<string, unknown>;
   }
 
   const score = ctx.engine.scoreCommit(canonical, kase.answerKey);
@@ -845,14 +878,17 @@ function handleResponseOnStore(
     // Unfinished multi-story final: withhold ALL corrections until final commit!
     store.updateRun("active", seq, null);
     const nextCaseId = puzzle.case_ids.find((id) => !allAccepted.includes(id))!;
-    const receipt: Record<string, unknown> = {
-      accepted: true,
-      completed: false,
+    const receipt: WireResponseResult = {
       last_seq: seq,
+      outcome: "accepted",
+      message: "Story filed. Corrections stay hidden until the last story is filed.",
+      correction: null,
+      corrections: null,
+      stars: null,
       next_case_id: nextCaseId,
     };
-    store.saveReceipt(req.request_id, digest, receipt, now);
-    return receipt;
+    store.saveReceipt(req.request_id, digest, receipt as unknown as Record<string, unknown>, now);
+    return receipt as unknown as Record<string, unknown>;
   }
 
   store.updateRun("completed", seq, now);
@@ -861,36 +897,25 @@ function handleResponseOnStore(
     store.maybeInsertFirstProgress(stars, now);
   }
 
-  const corrections = puzzle.case_ids.map((cid) => {
+  const builtCorrections = puzzle.case_ids.map((cid) => {
     const c = ctx.content.cases.get(cid)!;
-    const r = store.responses.find((x) => x.case_id === cid)!;
-    return {
-      case_id: cid,
-      items: JSON.parse(r.item_scores) as Record<string, number>,
-      total: r.total,
-      answer_key: {
-        comparison: c.answerKey.comparison,
-        numbers: [...c.answerKey.numbers],
-        headline: c.answerKey.headline,
-        limitation: c.answerKey.limitation,
-      },
-      explanation: caseExplanation(c),
-      ...(c.kind === "build"
-        ? { original_state: ctx.engine.initialState(c), submitted_state: gradedState }
-        : {}),
-    };
+    const ce = gameEngineEvents(store.events.filter((e) => e.case_id === cid));
+    const replayed = ctx.engine.replay(c, "editor", ce);
+    const originalCells = c.kind === "build" ? c.start : c.table;
+    return makeWireCorrection(ctx, c, originalCells, replayed.state.cells);
   });
 
-  const receipt: Record<string, unknown> = {
-    accepted: true,
-    completed: true,
+  const receipt: WireResponseResult = {
     last_seq: seq,
-    judge_demo: store.isJudgeDemo,
-    ...(store.isJudgeDemo ? {} : { stars }),
-    corrections,
+    outcome: "accepted",
+    message: "Puzzle filed.",
+    correction: builtCorrections.length === 1 ? builtCorrections[0]! : null,
+    corrections: builtCorrections.length > 1 ? builtCorrections : null,
+    stars: store.isJudgeDemo ? null : stars,
+    next_case_id: null,
   };
-  store.saveReceipt(req.request_id, digest, receipt, now);
-  return receipt;
+  store.saveReceipt(req.request_id, digest, receipt as unknown as Record<string, unknown>, now);
+  return receipt as unknown as Record<string, unknown>;
 }
 
 function makeDemoStoreAdapter(ctx: AppContext, bucket: DemoRunBucket): MutableRunStore {

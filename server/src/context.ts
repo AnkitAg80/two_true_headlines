@@ -37,9 +37,9 @@ export interface ServerConfig {
   engine?: EngineApi;
 }
 
-/** In-memory state for anonymous demo runs (never persisted; lost on restart). */
+/** In-memory state for anonymous demo/judge_demo runs (never persisted; lost on restart). */
 export interface DemoStore {
-  demo_sessions: Set<string>;
+  demo_sessions: Map<string, "demo" | "judge_demo">;
   runs: Map<string, DemoRunBucket>;
   receipts: Map<string, { digest: string; receipt_json: string }>;
   run_requests: Map<string, { digest: string; response_json: string }>;
@@ -123,7 +123,7 @@ export function createContext(config: ServerConfig = {}): AppContext {
     now: config.now ?? (() => Date.now()),
     rng: config.rng ?? Math.random,
     demo: {
-      demo_sessions: new Set<string>(),
+      demo_sessions: new Map<string, "demo" | "judge_demo">(),
       runs: new Map<string, DemoRunBucket>(),
       receipts: new Map<string, { digest: string; receipt_json: string }>(),
       run_requests: new Map<string, { digest: string; response_json: string }>(),

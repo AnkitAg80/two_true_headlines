@@ -87,21 +87,21 @@ describe("Deploy readiness (live web/dist + STUDY_OPEN + env config)", () => {
     const closedAnon = await fetch(`${closedUrl}/api/sessions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ consent_version: "pilot-consent-v1", consent_accepted: true }),
+      body: JSON.stringify({ consent_version: "v0.4", consent_accepted: true }),
     });
     expect(closedAnon.status).toBe(400);
 
     const closedUnknown = await fetch(`${closedUrl}/api/sessions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ participant_code: "NOPE", consent_version: "pilot-consent-v1", consent_accepted: true }),
+      body: JSON.stringify({ participant_code: "NOPE", consent_version: "v0.4", consent_accepted: true }),
     });
     expect(closedUnknown.status).toBe(401);
 
     const closedOk = await fetch(`${closedUrl}/api/sessions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ participant_code: invite, consent_version: "pilot-consent-v1", consent_accepted: true }),
+      body: JSON.stringify({ participant_code: invite, consent_version: "v0.4", consent_accepted: true }),
     });
     expect(closedOk.status).toBe(200);
     const closedJson = await closedOk.json();
@@ -123,7 +123,7 @@ describe("Deploy readiness (live web/dist + STUDY_OPEN + env config)", () => {
     const declined = await fetch(`${openUrl}/api/sessions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ consent_version: "pilot-consent-v1", consent_accepted: false }),
+      body: JSON.stringify({ consent_version: "v0.4", consent_accepted: false }),
     });
     expect(declined.status).toBe(403);
     expect((open.ctx.db.prepare(`SELECT COUNT(*) AS n FROM sessions`).get() as { n: number }).n).toBe(0);
@@ -132,14 +132,14 @@ describe("Deploy readiness (live web/dist + STUDY_OPEN + env config)", () => {
       await fetch(`${openUrl}/api/sessions`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ consent_version: "pilot-consent-v1", consent_accepted: true }),
+        body: JSON.stringify({ consent_version: "v0.4", consent_accepted: true }),
       })
     ).json();
     const v2 = await (
       await fetch(`${openUrl}/api/sessions`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ participant_code: "", consent_version: "pilot-consent-v1", consent_accepted: true }),
+        body: JSON.stringify({ participant_code: "", consent_version: "v0.4", consent_accepted: true }),
       })
     ).json();
     expect(v1.participant_code).toMatch(/^anon-[A-Za-z0-9_-]{18,}$/);
@@ -161,7 +161,7 @@ describe("Deploy readiness (live web/dist + STUDY_OPEN + env config)", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           participant_code: v1.participant_code,
-          consent_version: "pilot-consent-v1",
+          consent_version: "v0.4",
           consent_accepted: true,
         }),
       })
@@ -174,7 +174,7 @@ describe("Deploy readiness (live web/dist + STUDY_OPEN + env config)", () => {
     const typo = await fetch(`${openUrl}/api/sessions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ participant_code: "anon-wrong-typo", consent_version: "pilot-consent-v1", consent_accepted: true }),
+      body: JSON.stringify({ participant_code: "anon-wrong-typo", consent_version: "v0.4", consent_accepted: true }),
     });
     expect(typo.status).toBe(401);
 
@@ -182,7 +182,7 @@ describe("Deploy readiness (live web/dist + STUDY_OPEN + env config)", () => {
     const invRes = await fetch(`${openUrl}/api/sessions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ participant_code: invite, consent_version: "pilot-consent-v1", consent_accepted: true }),
+      body: JSON.stringify({ participant_code: invite, consent_version: "v0.4", consent_accepted: true }),
     });
     expect(invRes.status).toBe(200);
     expect((await invRes.json()).participant_code).toBeUndefined();

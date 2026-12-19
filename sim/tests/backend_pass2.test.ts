@@ -7,7 +7,7 @@ import { sha256Hex } from "../../server/src/util.js";
 
 const T0 = Date.parse("2026-12-20T12:00:00Z");
 const TOKEN = "kiro-admin-token-123456";
-const VERSION = "pilot-consent-v1";
+let VERSION = "v0.4";
 type R = { status: number; json: any; text: string; buf: Buffer; headers: Headers };
 
 class C {
@@ -38,8 +38,20 @@ class C {
     const text = buf.toString("utf8");
     let json: any = null;
     try { json = JSON.parse(text); } catch { /* not json */ }
+    json = normalize(json);
     return { status: res.status, json, text, buf, headers: res.headers };
   }
+}
+
+/** Present the final wire shape (web PublicCaseView / EventResult) in the shape these tests were first written against. */
+function normalize(j: any): any {
+  if (!j || typeof j !== "object") return j;
+  if (j.commit?.headlineOptions) {
+    const lab = (o: any) => ({ token: o.token, text: o.label });
+    return { ...j, public: { kind: j.kind, levels: j.levels, table: j.table, story: j.story }, state: { cells: j.table }, options: { headline: j.commit.headlineOptions.map(lab), limitation: j.commit.evidenceOptions.map(lab) }, can_edit: j.interactive };
+  }
+  if (Array.isArray(j.rejected) && j.state && !j.state.cells) return { ...j, state: { cells: j.state } };
+  return j;
 }
 
 const closers: (() => Promise<void>)[] = [];
@@ -53,6 +65,7 @@ async function boot(codes = ["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8"], ov
     dbPath: ":memory:", adminToken: TOKEN, inviteHashes: codes.map(sha256Hex), now: () => clock.t, rng,
     rateLimit: false, sessionCreateRateLimit: false, ...over,
   } as never);
+  VERSION = ctx.content.manifest.consent_version;
   const server: Server = await new Promise((r) => { const s = app.listen(0, "127.0.0.1", () => r(s)); });
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   closers.push(async () => { await new Promise<void>((r) => server.close(() => r())); });
@@ -153,7 +166,10 @@ describe("B1 / N1: public responses", () => {
     const { n, v, seq } = await openAndFile(c, e.session_id);
     const r = await c.go("POST", "/api/responses", { phase: n.phase, case_id: n.case_id, expected_seq: seq, request_id: id(), commit: commitFor(v) });
     expect(r.status, r.text).toBe(200);
-    expect(r.text).not.toMatch(/score|answerKey|correct|total|rationale|"key"/i);
+    expect(Object.keys(r.json).sort()).toEqual(["correction", "corrections", "last_seq", "message", "next_case_id", "outcome", "stars"]);
+    expect(r.json.correction).toBeNull();
+    expect(r.json.stars).toBeNull();
+    expect(r.text).not.toMatch(/answerKey|rationale|"key"|"score|"total|item_scores/i);
   });
 });
 
@@ -331,11 +347,12 @@ describe("B6: malformed, oversized, hostile input is 4xx and changes nothing", (
     }
     // atomic: one valid move followed by a malformed action applies nothing
     const [l0, l1] = v.public.levels.map((l: any) => l.id);
-    const batch = await c.go("POST", "/api/events", { phase: n.phase, case_id: n.case_id, expected_seq: seq, request_id: id(), actions: [{ type: "move", program: "A", passFrom: l1, passTo: l0 }, { type: "bogus" }] });
+    const seqNow = (await c.go("GET", `/api/cases/${n.case_id}`)).json.last_seq;
+    const batch = await c.go("POST", "/api/events", { phase: n.phase, case_id: n.case_id, expected_seq: seqNow, request_id: id(), actions: [{ type: "move", program: "A", passFrom: l1, passTo: l0 }, { type: "bogus" }] });
     expect(batch.status).toBe(400);
     const after = (await c.go("GET", `/api/cases/${n.case_id}`)).json;
     expect(after.state.cells).toEqual(v.state.cells);
-    expect(after.last_seq).toBe(seq);
+    expect(after.last_seq).toBe(seqNow);
   });
 });
 
@@ -429,7 +446,7 @@ describe("B2 / B8a: assignment blocks and deadline", () => {
         expect((s.ctx.db.prepare(`SELECT COUNT(*) AS n FROM responses WHERE phase='practice'`).get() as { n: number }).n).toBe(0);
         const nx = (await next(c, e.session_id)).json;
         expect(nx.status).toBe("incomplete");
-        expect(nx.terminal_reason).toBe("main_timeout");
+        expect(nx.terminal_reason ?? nx.reason).toBe("main_timeout");
         expect((await c.go("GET", `/api/cases/${n.case_id}`)).status).toBeGreaterThanOrEqual(400);
       }
     }
@@ -440,14 +457,14 @@ describe("B9 / game routes isolation", () => {
   it("judge_demo only L2-1 and anonymous only; study cookie refused", async () => {
     const s = await boot();
     const d = s.client();
-    const sess = await d.go("POST", "/api/game/sessions", { mode: "demo" });
+    const sess = await d.go("POST", "/api/game/sessions", { action: "judge_demo" });
     expect(sess.status, sess.text).toBe(200);
     expect((await d.go("POST", "/api/game/runs", { puzzle_id: "L1-1", request_id: id(), mode: "judge_demo" })).status).toBeGreaterThanOrEqual(400);
     const ok = await d.go("POST", "/api/game/runs", { puzzle_id: "L2-1", request_id: id(), mode: "judge_demo" });
     expect(ok.status, ok.text).toBe(200);
     expect(ok.text).not.toMatch(/answerKey|"key"|limitation_rationale|min_swaps|"analysis"/);
     const coded = s.client();
-    const cs = await coded.go("POST", "/api/game/sessions", { mode: "coded" });
+    const cs = await coded.go("POST", "/api/game/sessions", { action: "start" });
     expect(cs.status, cs.text).toBe(200);
     expect((await coded.go("POST", "/api/game/runs", { puzzle_id: "L2-1", request_id: id(), mode: "judge_demo" })).status).toBeGreaterThanOrEqual(400);
     expect((await coded.go("POST", "/api/game/runs", { puzzle_id: "L3-1", request_id: id() })).status).toBeGreaterThanOrEqual(400); // locked

@@ -1,10 +1,17 @@
 import type { AppContext } from "./context.js";
 import {
-  buildPublicCase,
   caseExplanation,
   parseInstant,
   type LoadedContent,
 } from "./content.js";
+import {
+  buildPublicCaseView,
+  makeWireCorrection,
+  overallOnlyCells,
+  type WireEventResult,
+  type WirePublicCaseView,
+  type WireResponseResult,
+} from "./wire.js";
 import type { Db } from "./db.js";
 import {
   HttpError,
@@ -379,19 +386,20 @@ export function deriveStatus(
   };
 }
 
-export function nextInfoFromDerived(session: StudySessionRow, derived: DerivedStatus): NextInfo {
+export function nextInfoFromDerived(_session: StudySessionRow, derived: DerivedStatus): NextInfo {
   switch (derived.status) {
-    case "active": {
-      const info: NextInfo = {
+    case "active":
+      return {
         status: "active",
         phase: derived.phase as StudyPhase,
         form_id: derived.form_id,
         case_id: derived.case_id,
         last_seq: derived.last_seq,
+        available_at: null,
+        main_deadline_at: derived.mainDeadlineAt !== undefined ? iso(derived.mainDeadlineAt) : null,
+        terminal_reason: null,
+        terminal_at: null,
       };
-      if (derived.mainDeadlineAt !== undefined) info.main_deadline_at = iso(derived.mainDeadlineAt);
-      return info;
-    }
     case "waiting":
       return {
         status: "waiting",
@@ -399,19 +407,25 @@ export function nextInfoFromDerived(session: StudySessionRow, derived: DerivedSt
         form_id: "D",
         case_id: null,
         last_seq: derived.last_seq,
-        available_at: iso(derived.availableAt),
-        return_url: "/",
+        available_at: iso(derived.availableAt) ?? null,
+        main_deadline_at: null,
+        terminal_reason: null,
+        terminal_at: null,
       };
     case "incomplete":
       return {
         status: "incomplete",
-        phase: derived.phase,
+        phase: derived.phase === "complete" ? null : derived.phase,
         form_id: derived.form_id,
         case_id: null,
         last_seq: derived.last_seq,
-        reason: derived.reason,
-        at: iso(derived.at),
-        incomplete_at: iso(derived.at),
+        available_at: null,
+        main_deadline_at: null,
+        terminal_reason:
+          derived.reason === "main_timeout" || derived.reason === "core_incomplete"
+            ? derived.reason
+            : null,
+        terminal_at: iso(derived.at) ?? null,
       };
     case "delayed_missing":
       return {
@@ -420,16 +434,22 @@ export function nextInfoFromDerived(session: StudySessionRow, derived: DerivedSt
         form_id: "D",
         case_id: null,
         last_seq: derived.last_seq,
-        reason: "delayed_missing",
-        at: iso(derived.at),
+        available_at: null,
+        main_deadline_at: null,
+        terminal_reason: null,
+        terminal_at: iso(derived.at) ?? null,
       };
     case "complete":
       return {
         status: "complete",
-        phase: "complete",
-        form_id: "",
+        phase: null,
+        form_id: null,
         case_id: null,
         last_seq: derived.last_seq,
+        available_at: null,
+        main_deadline_at: null,
+        terminal_reason: null,
+        terminal_at: null,
       };
   }
 }
@@ -717,45 +737,7 @@ export interface WorkedExamplePayload {
   controlEnd: Cells;
 }
 
-export interface CaseViewModel {
-  phase: StudyPhase;
-  form_id: "" | StudyForm;
-  case_id: string;
-  last_seq: number;
-  arm: Condition;
-  public: ReturnType<typeof buildPublicCase>;
-  state: State;
-  options: PublicOptions;
-  can_edit: boolean;
-  hints_enabled: false;
-  breakdown_opened?: boolean;
-  main_deadline_at?: string;
-  worked_example?: WorkedExamplePayload;
-}
-
-function overallOnlyCells(cells: Cells): Cells {
-  const sum = (row: Cells["A"]): { passes: number; size: number } => {
-    let passes = 0;
-    let size = 0;
-    for (const c of Object.values(row)) {
-      passes += c.passes;
-      size += c.size;
-    }
-    return { passes, size };
-  };
-  return {
-    A: { overall: sum(cells.A) },
-    B: { overall: sum(cells.B) },
-  };
-}
-
-function redactGroupRows(state: State): State {
-  return {
-    programs: [...state.programs],
-    levels: state.levels.map((l) => ({ ...l })),
-    cells: overallOnlyCells(state.cells),
-  };
-}
+export type CaseViewModel = WirePublicCaseView;
 
 export function getCurrentCaseView(
   ctx: AppContext,
@@ -797,44 +779,30 @@ export function getCurrentCaseView(
   const replay = ctx.engine.replay(kase, session.condition, engineEventsFromRows(rows));
   const breakdownOpened = rows.some((r) => r.type === "breakdown_open");
   const hideTestGroupRows = kase.kind === "test" && !breakdownOpened;
-  const publicCase = buildPublicCase(kase);
-  if (hideTestGroupRows && publicCase.table) {
-    publicCase.table = overallOnlyCells(publicCase.table);
-  }
-  const state = hideTestGroupRows ? redactGroupRows(replay.state) : replay.state;
+  const table = hideTestGroupRows ? overallOnlyCells(replay.state.cells) : replay.state.cells;
   const options = getPublicOptions(ctx, sessionId, caseId);
-  const view: CaseViewModel = {
-    phase: step.phase,
-    form_id: step.form_id,
-    case_id: caseId,
-    last_seq: lastSeq,
-    arm: session.condition,
-    public: publicCase,
-    state,
-    options,
-    can_edit:
-      kase.kind === "build" &&
-      session.condition === "editor" &&
-      step.phase === "practice" &&
-      step.is_main,
-    hints_enabled: false,
-  };
-  if (kase.kind === "test") {
-    view.breakdown_opened = breakdownOpened;
-  }
-  if (step.is_main && derived.mainDeadlineAt !== undefined) {
-    view.main_deadline_at = iso(derived.mainDeadlineAt);
-  }
-  if (
+  const controlEnd =
     session.condition === "worked_example" &&
     step.phase === "practice" &&
     step.is_main &&
     kase.kind === "build" &&
     kase.controlEnd
-  ) {
-    view.worked_example = { controlEnd: structuredClone(kase.controlEnd) };
-  }
-  return view;
+      ? kase.controlEnd
+      : null;
+  return buildPublicCaseView({
+    kase,
+    table,
+    controlEnd,
+    headlineOptions: options.headline.map((o) => ({ token: o.token, label: o.text })),
+    evidenceOptions: options.limitation.map((o) => ({ token: o.token, label: o.text })),
+    lastSeq,
+    interactive:
+      kase.kind === "build" &&
+      session.condition === "editor" &&
+      step.phase === "practice" &&
+      step.is_main,
+    hintsEnabled: false,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1191,23 +1159,19 @@ export function processEvents(
     }
 
     const hideTestGroupRows = kase.kind === "test" && !breakdownOpened;
-    const receipt: Record<string, unknown> = {
+    const deadlineMs = deadlineSetHere ?? session.main_deadline_at;
+    const receipt: WireEventResult = {
       last_seq: seq,
-      state: hideTestGroupRows ? redactGroupRows(state) : state,
-      results,
+      state: hideTestGroupRows ? overallOnlyCells(state.cells) : state.cells,
+      rejected: results
+        .filter((r) => r.type === "move_rejected" && r.reason)
+        .map((r) => ({ reason: r.reason! })),
+      hint: null,
+      main_deadline_at: deadlineMs !== null ? (iso(deadlineMs) ?? null) : null,
     };
-    if (kase.kind === "test") {
-      receipt.breakdown_opened = breakdownOpened;
-    }
-    if (session.main_deadline_at !== null) {
-      receipt.main_deadline_at = iso(session.main_deadline_at);
-    }
-    if (deadlineSetHere !== null) {
-      receipt.main_deadline_at = iso(deadlineSetHere);
-    }
-    storeReceipt(ctx, sessionId, req.request_id, digest, receipt, now);
+    storeReceipt(ctx, sessionId, req.request_id, digest, receipt as unknown as Record<string, unknown>, now);
     void responses;
-    return receipt;
+    return receipt as unknown as Record<string, unknown>;
   });
 }
 
@@ -1395,16 +1359,17 @@ export function processResponse(
           payload,
           req.request_id,
         );
-        const refreshedResponses = getResponses(ctx.db, sessionId);
-        const refreshedDerived = deriveStatus(ctx, session, refreshedResponses, seq, now);
-        const receipt: Record<string, unknown> = {
-          accepted: false,
-          retry: true,
+        const receipt: WireResponseResult = {
           last_seq: seq,
-          next: nextInfoFromDerived(session, refreshedDerived),
+          outcome: "retry",
+          message: "This table is not ready to file. Change the desk and submit again.",
+          correction: null,
+          corrections: null,
+          stars: null,
+          next_case_id: null,
         };
-        storeReceipt(ctx, sessionId, req.request_id, digest, receipt, now);
-        return receipt;
+        storeReceipt(ctx, sessionId, req.request_id, digest, receipt as unknown as Record<string, unknown>, now);
+        return receipt as unknown as Record<string, unknown>;
       }
     }
 
@@ -1471,22 +1436,28 @@ export function processResponse(
     // Derive the next state after advancement.
     const deriveAfter = deriveStatus(ctx, session, allResponses, seq, now);
     const next = nextInfoFromDerived(session, deriveAfter);
-
-    const receipt: Record<string, unknown> = {
-      accepted: true,
+    const showCorrection = step.phase === "practice" && step.is_main;
+    const originalCells = kase.kind === "build" ? kase.start : kase.table;
+    const correction = showCorrection
+      ? makeWireCorrection(ctx, kase, originalCells, gradedState.cells)
+      : null;
+    const message =
+      step.phase === "practice"
+        ? step.is_main
+          ? "Filed. The correction is ready."
+          : caseExplanation(kase) ?? "Filed."
+        : "Filed. This test does not show a score or a solution.";
+    const receipt: WireResponseResult = {
       last_seq: seq,
-      next,
+      outcome: "accepted",
+      message,
+      correction,
+      corrections: null,
+      stars: null,
+      next_case_id: next.status === "active" && next.phase !== "delayed" ? next.case_id : null,
     };
-    if (step.phase === "practice") {
-      if (step.is_main) {
-        receipt.feedback = feedbackForPractice(ctx, kase, canonical, score, gradedState);
-      } else {
-        // Guided transfers return ONLY the shared practice explanation.
-        receipt.feedback = { explanation: caseExplanation(kase) };
-      }
-    }
-    storeReceipt(ctx, sessionId, req.request_id, digest, receipt, now);
-    return receipt;
+    storeReceipt(ctx, sessionId, req.request_id, digest, receipt as unknown as Record<string, unknown>, now);
+    return receipt as unknown as Record<string, unknown>;
   });
 }
 

@@ -144,13 +144,13 @@ function makeTempDir(): string {
 function pickCorrectTokens(
   ctx: RunningServer["ctx"],
   kase: Case,
-  options: { headline: { token: string; text: string }[]; limitation: { token: string; text: string }[] },
+  view: { commit: { headlineOptions: { token: string; label: string }[]; evidenceOptions: { token: string; label: string }[] } },
 ): { comparison: "overall" | "by_level"; numbers: [string, string]; headline: string; limitation: string } {
   const rendered = ctx.engine.renderOptions(kase);
   const hText = rendered.headlineOptions[kase.answerKey.headline]!;
   const lText = rendered.evidenceOptions[kase.answerKey.limitation]!;
-  const hTok = options.headline.find((o) => o.text === hText)!.token;
-  const lTok = options.limitation.find((o) => o.text === lText)!.token;
+  const hTok = view.commit.headlineOptions.find((o) => o.label === hText)!.token;
+  const lTok = view.commit.evidenceOptions.find((o) => o.label === lText)!.token;
   return {
     comparison: kase.answerKey.comparison,
     numbers: [kase.answerKey.numbers[0], kase.answerKey.numbers[1]],
@@ -186,7 +186,7 @@ async function completeStudyPath(
   const c = new Client(srv.baseUrl);
   const prefix = opts.reqPrefix ?? invite;
   const enroll = await c.req("POST", "/api/sessions", {
-    body: { participant_code: invite, consent_version: "pilot-consent-v1", consent_accepted: true },
+    body: { participant_code: invite, consent_version: "v0.4", consent_accepted: true },
   });
   expect(enroll.status).toBe(200);
   const { session_id: sessionId, condition, form_order: formOrder } = enroll.json;
@@ -228,10 +228,9 @@ async function completeStudyPath(
     expect(rawStr).not.toContain("solutions");
     expect(rawStr).not.toContain("goal_met");
     if (condition === "editor") {
-      expect(view.worked_example).toBeUndefined();
-      expect(rawStr).not.toContain("controlEnd");
+      expect(view.controlEnd).toBeNull();
     } else if (isMain) {
-      expect(view.worked_example?.controlEnd).toBeDefined();
+      expect(view.controlEnd).not.toBeNull();
     }
 
     if (isMain && condition === "editor") {
@@ -251,7 +250,7 @@ async function completeStudyPath(
     }
 
     const kase = srv.ctx.content.cases.get(next.case_id)!;
-    const commit = pickCorrectTokens(srv.ctx, kase, view.options);
+    const commit = pickCorrectTokens(srv.ctx, kase, view);
     const respRes = await c.req("POST", "/api/responses", {
       body: {
         phase: next.phase,
@@ -262,30 +261,31 @@ async function completeStudyPath(
       },
     });
     expect(respRes.status).toBe(200);
-    expect(respRes.json.accepted).toBe(true);
+    expect(respRes.json.outcome).toBe("accepted");
+    expect(respRes.json.stars).toBeNull();
 
     if (next.phase === "practice") {
-      expect(respRes.json.feedback).toBeDefined();
       if (isMain) {
-        expect(respRes.json.feedback.total).toBe(4);
+        expect(respRes.json.correction).not.toBeNull();
       } else {
         // Guided transfers return shared explanation only (no score/key leak)
-        expect(respRes.json.feedback.answer_key).toBeUndefined();
-        expect(respRes.json.feedback.total).toBeUndefined();
+        expect(respRes.json.correction).toBeNull();
+        expect(respRes.json.message).toBeTruthy();
       }
       coreCount += 1;
     } else if (next.phase === "delayed") {
-      expect(respRes.json.feedback).toBeUndefined();
+      expect(respRes.json.correction).toBeNull();
       delayedCount += 1;
     } else {
-      expect(respRes.json.feedback).toBeUndefined();
+      expect(respRes.json.correction).toBeNull();
       coreCount += 1;
     }
 
-    if (respRes.json.next.status === "waiting" && opts.withDelayed) {
+    const afterNext = (await c.req("GET", `/api/sessions/${sessionId}/next`)).json;
+    if (afterNext.status === "waiting" && opts.withDelayed) {
       // Advance clock exactly 48 hours from post completion
-      srv.nowRef.value = Date.parse(respRes.json.next.available_at);
-    } else if (respRes.json.next.status === "waiting" || respRes.json.next.status === "complete") {
+      srv.nowRef.value = Date.parse(afterNext.available_at);
+    } else if (afterNext.status === "waiting" || afterNext.status === "complete") {
       break;
     }
   }
@@ -391,12 +391,12 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
         });
         expect(op.status).toBe(200);
         const view = (await s.client.req("GET", `/api/cases/${next.case_id}`)).json;
-        const commit = pickCorrectTokens(srv.ctx, srv.ctx.content.cases.get(next.case_id)!, view.options);
+        const commit = pickCorrectTokens(srv.ctx, srv.ctx.content.cases.get(next.case_id)!, view);
         const rp = await s.client.req("POST", "/api/responses", {
           body: { phase: "delayed", case_id: next.case_id, expected_seq: op.json.last_seq, request_id: `${s.sessionId}-dr-${guard}`, commit },
         });
         expect(rp.status).toBe(200);
-        expect(rp.json.feedback).toBeUndefined();
+        expect(rp.json.correction).toBeNull();
         delayedCount += 1;
       }
       expect(delayedCount).toBe(3);
@@ -430,7 +430,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const decl = await cDeclined.req("POST", "/api/sessions", {
       body: {
         participant_code: "ORDER-1",
-        consent_version: "pilot-consent-v1",
+        consent_version: "v0.4",
         consent_accepted: false,
       },
     });
@@ -441,7 +441,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const enr = await c1.req("POST", "/api/sessions", {
       body: {
         participant_code: "ORDER-1",
-        consent_version: "pilot-consent-v1",
+        consent_version: "v0.4",
         consent_accepted: true,
       },
     });
@@ -459,7 +459,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const resumed = await c1b.req("POST", "/api/sessions", {
       body: {
         participant_code: "ORDER-1",
-        consent_version: "pilot-consent-v1",
+        consent_version: "v0.4",
         consent_accepted: true,
       },
     });
@@ -470,7 +470,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const n2 = await c1b.req("GET", `/api/sessions/${enr.json.session_id}/next`);
     expect(n2.json.case_id).toBe(n1.json.case_id);
     const v2 = await c1b.req("GET", `/api/cases/${n2.json.case_id}`);
-    expect(v2.json.options).toEqual(v1.json.options); // option order preserved on resume!
+    expect(v2.json.commit).toEqual(v1.json.commit); // option order preserved on resume!
 
     // B7 admin auth checks
     const admin = new Client(sB.baseUrl);
@@ -488,7 +488,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const enr2 = await cOther.req("POST", "/api/sessions", {
       body: {
         participant_code: "ORDER-2",
-        consent_version: "pilot-consent-v1",
+        consent_version: "v0.4",
         consent_accepted: true,
       },
     });
@@ -500,7 +500,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const s = await startServer({ invites: ["SD-1"], seed });
       const cl = new Client(s.baseUrl);
-      await cl.req("POST", "/api/sessions", { body: { participant_code: "SD-1", consent_version: "pilot-consent-v1", consent_accepted: true } });
+      await cl.req("POST", "/api/sessions", { body: { participant_code: "SD-1", consent_version: "v0.4", consent_accepted: true } });
       const row = s.ctx.db.prepare(`SELECT test_order_json FROM sessions`).get() as { test_order_json: string };
       orders.add(row.test_order_json);
     }
@@ -517,7 +517,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
       const r = await candidate.req("POST", "/api/sessions", {
         body: {
           participant_code: code,
-          consent_version: "pilot-consent-v1",
+          consent_version: "v0.4",
           consent_accepted: true,
         },
       });
@@ -532,7 +532,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
 
     // B6: malformed JSON, unknown fields (forged score), oversized payload, cross-origin POST, forged server events
     expect((await c.req("POST", "/api/sessions", { rawBody: "{bad json" })).status).toBe(400);
-    expect((await c.req("POST", "/api/sessions", { body: { participant_code: "E1", consent_version: "pilot-consent-v1", consent_accepted: true, score: 4 } })).status).toBe(400);
+    expect((await c.req("POST", "/api/sessions", { body: { participant_code: "E1", consent_version: "v0.4", consent_accepted: true, score: 4 } })).status).toBe(400);
     expect((await c.req("POST", "/api/events", { rawBody: `"${"x".repeat(40_000)}"` })).status).toBe(413);
     expect((await c.req("POST", "/api/events", { body: {}, headers: { origin: "https://evil.example" } })).status).toBe(403);
     for (const forgedType of ["hint_shown", "move_rejected", "commit_submit", "attempt_rejected"]) {
@@ -553,7 +553,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
       });
       const v = (await c.req("GET", `/api/cases/${n.case_id}`)).json;
       const k = srv.ctx.content.cases.get(n.case_id)!;
-      const commit = pickCorrectTokens(srv.ctx, k, v.options);
+      const commit = pickCorrectTokens(srv.ctx, k, v);
 
       // Forged score field inside commit rejected (400)
       const forged = await c.req("POST", "/api/responses", {
@@ -585,16 +585,16 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
 
     const vMain = (await c.req("GET", "/api/cases/main-coaching")).json;
     const mainCase = srv.ctx.content.cases.get("main-coaching")!;
-    const mainCommit = pickCorrectTokens(srv.ctx, mainCase, vMain.options);
+    const mainCommit = pickCorrectTokens(srv.ctx, mainCase, vMain);
 
     // Unmet build attempt triggers neutral retry (attempt_rejected, NO score/key/solution)
     const unmet = await c.req("POST", "/api/responses", {
       body: { phase: "practice", case_id: "main-coaching", expected_seq: opMain.json.last_seq, request_id: "unmet-1", commit: mainCommit },
     });
     expect(unmet.status).toBe(200);
-    expect(unmet.json.accepted).toBe(false);
-    expect(unmet.json.retry).toBe(true);
-    expect(unmet.json.feedback).toBeUndefined();
+    expect(unmet.json.outcome).toBe("retry");
+    expect(unmet.json.correction).toBeNull();
+    expect(unmet.json.stars).toBeNull();
     expect(JSON.stringify(unmet.json)).not.toContain("answer_key");
   });
 
@@ -605,7 +605,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const openMain = async (code: string) => {
       const c = new Client(srv.baseUrl);
       const enrRes = await c.req("POST", "/api/sessions", {
-        body: { participant_code: code, consent_version: "pilot-consent-v1", consent_accepted: true },
+        body: { participant_code: code, consent_version: "v0.4", consent_accepted: true },
       });
       expect(enrRes.status).toBe(200);
       const enr = enrRes.json;
@@ -617,7 +617,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
           })
         ).json;
         const v = (await c.req("GET", `/api/cases/${n.case_id}`)).json;
-        const commit = pickCorrectTokens(srv.ctx, srv.ctx.content.cases.get(n.case_id)!, v.options);
+        const commit = pickCorrectTokens(srv.ctx, srv.ctx.content.cases.get(n.case_id)!, v);
         await c.req("POST", "/api/responses", {
           body: { phase: n.phase, case_id: n.case_id, expected_seq: op.last_seq, request_id: `${code}-pr-${i}`, commit },
         });
@@ -634,7 +634,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
         seq = await solveMainEditor(c, "practice", seq, `${code}-ms`);
       }
       const vMain = (await c.req("GET", "/api/cases/main-coaching")).json;
-      const commit = pickCorrectTokens(srv.ctx, srv.ctx.content.cases.get("main-coaching")!, vMain.options);
+      const commit = pickCorrectTokens(srv.ctx, srv.ctx.content.cases.get("main-coaching")!, vMain);
       return { c, sessionId: enr.session_id, openTs, seq, commit };
     };
 
@@ -644,11 +644,11 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const bodyT1 = { phase: "practice", case_id: "main-coaching", expected_seq: t1.seq, request_id: "t1-main-commit", commit: t1.commit };
     const rOk = await t1.c.req("POST", "/api/responses", { body: bodyT1 });
     expect(rOk.status).toBe(200);
-    expect(rOk.json.accepted).toBe(true);
+    expect(rOk.json.outcome).toBe("accepted");
     srv.nowRef.value = t1.openTs + 700_000;
     const rRetry = await t1.c.req("POST", "/api/responses", { body: bodyT1 });
     expect(rRetry.status).toBe(200);
-    expect(rRetry.json.accepted).toBe(true);
+    expect(rRetry.json.outcome).toBe("accepted");
 
     // T2: commit at EXACTLY 600,000 ms is rejected & persisted as incomplete/main_timeout
     const t2 = await openMain("T2");
@@ -661,11 +661,11 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     expect(rLate.json.details.reason).toBe("main_timeout");
     const nAfter = await t2.c.req("GET", `/api/sessions/${t2.sessionId}/next`);
     expect(nAfter.json.status).toBe("incomplete");
-    expect(nAfter.json.reason).toBe("main_timeout");
+    expect(nAfter.json.terminal_reason).toBe("main_timeout");
 
     // T3: enrolled participant who NEVER opens or submits
     const t3 = new Client(srv.baseUrl);
-    await t3.req("POST", "/api/sessions", { body: { participant_code: "T3", consent_version: "pilot-consent-v1", consent_accepted: true } });
+    await t3.req("POST", "/api/sessions", { body: { participant_code: "T3", consent_version: "v0.4", consent_accepted: true } });
 
     // T4: completes core only (no delayed return)
     await completeStudyPath(srv, "T4", { withDelayed: false });
@@ -710,18 +710,17 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     // Study cookie must not grant game run access
     const studyClient = new Client(srv.baseUrl);
     const stRes = await studyClient.req("POST", "/api/sessions", {
-      body: { participant_code: "STUDY-ONLY", consent_version: "pilot-consent-v1", consent_accepted: true },
+      body: { participant_code: "STUDY-ONLY", consent_version: "v0.4", consent_accepted: true },
     });
     expect(stRes.status).toBe(200);
     expect((await studyClient.req("POST", "/api/game/runs", { body: { puzzle_id: "L1-1", request_id: "g1" } })).status).toBe(401);
 
     // Anonymous judge_demo: L2-1 allowed, other puzzles refused
     const judge = new Client(srv.baseUrl);
-    expect((await judge.req("POST", "/api/game/sessions", { body: { mode: "demo" } })).status).toBe(200);
+    expect((await judge.req("POST", "/api/game/sessions", { body: { action: "judge_demo" } })).status).toBe(200);
     expect((await judge.req("POST", "/api/game/runs", { body: { puzzle_id: "L1-1", request_id: "jd-bad", mode: "judge_demo" } })).status).toBe(403);
     const jdRun = await judge.req("POST", "/api/game/runs", { body: { puzzle_id: "L2-1", request_id: "jd-ok", mode: "judge_demo" } });
     expect(jdRun.status).toBe(200);
-    expect(jdRun.json.judge_demo).toBe(true);
     const jdOpen = await judge.req("POST", `/api/game/runs/${jdRun.json.run_id}/events`, {
       body: { case_id: "main-coaching", expected_seq: 0, request_id: "jd-o", actions: [{ type: "case_open" }] },
     });
@@ -736,20 +735,20 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
         ],
       },
     });
-    const jdCommit = pickCorrectTokens(srv.ctx, srv.ctx.content.cases.get("main-coaching")!, jdRun.json.options);
+    const jdCommit = pickCorrectTokens(srv.ctx, srv.ctx.content.cases.get("main-coaching")!, jdRun.json.case);
     const jdResp = await judge.req("POST", `/api/game/runs/${jdRun.json.run_id}/responses`, {
       body: { case_id: "main-coaching", expected_seq: jdMv.json.last_seq, request_id: "jd-r", commit: jdCommit },
     });
     expect(jdResp.status).toBe(200);
-    expect(jdResp.json.completed).toBe(true);
-    expect(jdResp.json.stars).toBeUndefined(); // judge_demo awards no stars
+    expect(jdResp.json.outcome).toBe("accepted");
+    expect(jdResp.json.stars).toBeNull(); // judge_demo awards no stars
     expect((srv.ctx.db.prepare(`SELECT COUNT(*) AS n FROM game_progress`).get() as { n: number }).n).toBe(0);
 
     // Coded player: locked Level 2 refused, judge_demo refused, complete Level 1 -> Level 2 unlocks
     const player = new Client(srv.baseUrl);
-    const pSess = await player.req("POST", "/api/game/sessions", { body: { mode: "coded" } });
+    const pSess = await player.req("POST", "/api/game/sessions", { body: { action: "start" } });
     expect(pSess.status).toBe(200);
-    expect(pSess.json.game_code).toBeTruthy();
+    expect(pSess.json.resume_code).toBeTruthy();
     expect((await player.req("POST", "/api/game/runs", { body: { puzzle_id: "L2-1", request_id: "jd-coded", mode: "judge_demo" } })).status).toBe(403);
     expect((await player.req("POST", "/api/game/runs", { body: { puzzle_id: "L2-1", request_id: "lock-l2" } })).status).toBe(403);
 
@@ -760,32 +759,32 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
       const r = rRes.json;
       let seq = r.last_seq as number;
       const op = (await pl.req("POST", `/api/game/runs/${r.run_id}/events`, {
-        body: { case_id: r.case_id, expected_seq: seq, request_id: `op-${r.run_id}`, actions: [{ type: "case_open" }] },
+        body: { case_id: r.case.id, expected_seq: seq, request_id: `op-${r.run_id}`, actions: [{ type: "case_open" }] },
       })).json;
       seq = op.last_seq;
-      const kase = s.ctx.content.cases.get(r.case_id)!;
+      const kase = s.ctx.content.cases.get(r.case.id)!;
       if (kase.kind === "build") {
         const swaps = findShortestSwaps(s.ctx, kase);
         const mv = await pl.req("POST", `/api/game/runs/${r.run_id}/events`, {
-          body: { case_id: r.case_id, expected_seq: seq, request_id: `mv-${r.run_id}`, actions: swaps.map((sw) => ({ type: "move", ...sw })) },
+          body: { case_id: r.case.id, expected_seq: seq, request_id: `mv-${r.run_id}`, actions: swaps.map((sw) => ({ type: "move", ...sw })) },
         });
         expect(mv.status).toBe(200);
         seq = mv.json.last_seq;
       } else if (openBd) {
         const bd = (await pl.req("POST", `/api/game/runs/${r.run_id}/events`, {
-          body: { case_id: r.case_id, expected_seq: seq, request_id: `bd-${r.run_id}`, actions: [{ type: "breakdown_open" }] },
+          body: { case_id: r.case.id, expected_seq: seq, request_id: `bd-${r.run_id}`, actions: [{ type: "breakdown_open" }] },
         })).json;
         seq = bd.last_seq;
       }
-      const commit = pickCorrectTokens(s.ctx, kase, r.options);
+      const commit = pickCorrectTokens(s.ctx, kase, r.case);
       if (wrongFirst) {
         commit.comparison = commit.comparison === "overall" ? "by_level" : "overall";
         commit.numbers = ["A.overall", "B.overall"];
-        commit.headline = r.options.headline.find((o: any) => o.token !== commit.headline).token;
-        commit.limitation = r.options.limitation.find((o: any) => o.token !== commit.limitation).token;
+        commit.headline = r.case.commit.headlineOptions.find((o: any) => o.token !== commit.headline).token;
+        commit.limitation = r.case.commit.evidenceOptions.find((o: any) => o.token !== commit.limitation).token;
       }
       const resp = (await pl.req("POST", `/api/game/runs/${r.run_id}/responses`, {
-        body: { case_id: r.case_id, expected_seq: seq, request_id: `rp-${r.run_id}`, commit },
+        body: { case_id: r.case.id, expected_seq: seq, request_id: `rp-${r.run_id}`, commit },
       })).json;
       return resp;
     };
@@ -798,23 +797,25 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     await playAnyPuzzle(srv, player, "L1-3", true, false);
 
     const mapAfterL1 = (await player.req("GET", "/api/game/map")).json;
-    expect(mapAfterL1.unlocked_levels).toContain("L2");
-    expect(mapAfterL1.progress["L1-1"].right_call).toBe(true);
-    expect(mapAfterL1.progress["L1-1"].looked_first).toBe(true);
+    const l2Map = mapAfterL1.levels.find((l: any) => l.level_id === "L2");
+    const l11Map = mapAfterL1.levels.find((l: any) => l.level_id === "L1").puzzles.find((p: any) => p.puzzle_id === "L1-1");
+    expect(l2Map.puzzles[0].locked).toBe(false);
+    expect(l11Map.stars.right_call).toBe(true);
+    expect(l11Map.stars.looked_first).toBe(true);
 
     // Foreign player cannot read coded run
     const stranger = new Client(srv.baseUrl);
-    await stranger.req("POST", "/api/game/sessions", { body: { mode: "coded" } });
+    await stranger.req("POST", "/api/game/sessions", { body: { action: "start" } });
     const l2Run = (await player.req("POST", "/api/game/runs", { body: { puzzle_id: "L2-1", request_id: "l2-start" } })).json;
     expect((await stranger.req("GET", `/api/game/runs/${l2Run.run_id}`)).status).toBe(403);
 
     // Finish L2, L3, L4 to unlock L5 (3-story final)
     for (const pid of ["L2-1", "L2-2", "L2-3", "L3-1", "L3-2", "L3-3", "L4-1", "L4-2", "L4-3"]) {
       const res = await playAnyPuzzle(srv, player, pid, true, false);
-      expect(res.completed).toBe(true);
+      expect(res.outcome).toBe("accepted");
     }
     const mapAfterL4 = (await player.req("GET", "/api/game/map")).json;
-    expect(mapAfterL4.unlocked_levels).toContain("L5");
+    expect(mapAfterL4.levels.find((l: any) => l.level_id === "L5").puzzles[0].locked).toBe(false);
 
     // Start L5: stories 1 & 2 MUST withhold corrections and stars
     const l5Start = (await player.req("POST", "/api/game/runs", { body: { puzzle_id: "L5", request_id: "l5-go" } })).json;
@@ -823,39 +824,42 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const submitL5Story = async (s: RunningServer, pl: Client, runId: string, reqTag: string) => {
       const view = (await pl.req("GET", `/api/game/runs/${runId}`)).json;
       const op = (await pl.req("POST", `/api/game/runs/${runId}/events`, {
-        body: { case_id: view.case_id, expected_seq: view.last_seq, request_id: `${reqTag}-op`, actions: [{ type: "case_open" }] },
+        body: { case_id: view.case.id, expected_seq: view.last_seq, request_id: `${reqTag}-op`, actions: [{ type: "case_open" }] },
       })).json;
       const bd = (await pl.req("POST", `/api/game/runs/${runId}/events`, {
-        body: { case_id: view.case_id, expected_seq: op.last_seq, request_id: `${reqTag}-bd`, actions: [{ type: "breakdown_open" }] },
+        body: { case_id: view.case.id, expected_seq: op.last_seq, request_id: `${reqTag}-bd`, actions: [{ type: "breakdown_open" }] },
       })).json;
-      const commit = pickCorrectTokens(s.ctx, s.ctx.content.cases.get(view.case_id)!, view.options);
+      const commit = pickCorrectTokens(s.ctx, s.ctx.content.cases.get(view.case.id)!, view.case);
       const rp = await pl.req("POST", `/api/game/runs/${runId}/responses`, {
-        body: { case_id: view.case_id, expected_seq: bd.last_seq, request_id: `${reqTag}-rp`, commit },
+        body: { case_id: view.case.id, expected_seq: bd.last_seq, request_id: `${reqTag}-rp`, commit },
       });
       expect(rp.status).toBe(200);
       return rp.json;
     };
 
     const s1 = await submitL5Story(srv, player, l5Start.run_id, "s1");
-    expect(s1.completed).toBe(false);
-    expect(s1.corrections).toBeUndefined();
-    expect(s1.stars).toBeUndefined();
+    expect(s1.next_case_id).toBeTruthy();
+    expect(s1.correction).toBeNull();
+    expect(s1.corrections).toBeNull();
+    expect(s1.stars).toBeNull();
 
     // Close and reopen SQLite mid-final -> player resumes cleanly at story 2!
-    const gameCode = pSess.json.game_code as string;
+    const resumeCode = pSess.json.resume_code as string;
     await srv.close();
     const srv2 = await startServer({ invites: ["STUDY-ONLY"], dbPath });
     const player2 = new Client(srv2.baseUrl);
-    const reAuth = await player2.req("POST", "/api/game/sessions", { body: { mode: "coded", game_code: gameCode } });
+    const reAuth = await player2.req("POST", "/api/game/sessions", { body: { action: "resume", resume_code: resumeCode } });
     expect(reAuth.status).toBe(200);
 
     const s2 = await submitL5Story(srv2, player2, l5Start.run_id, "s2");
-    expect(s2.completed).toBe(false);
-    expect(s2.corrections).toBeUndefined();
-    expect(s2.stars).toBeUndefined();
+    expect(s2.next_case_id).toBeTruthy();
+    expect(s2.correction).toBeNull();
+    expect(s2.corrections).toBeNull();
+    expect(s2.stars).toBeNull();
 
     const s3 = await submitL5Story(srv2, player2, l5Start.run_id, "s3");
-    expect(s3.completed).toBe(true);
+    expect(s3.next_case_id).toBeNull();
+    expect(s3.correction).toBeNull();
     expect(s3.corrections).toHaveLength(3);
     expect(s3.stars).toEqual({ right_call: true, on_your_own: true, looked_first: true });
 
@@ -872,7 +876,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const srv = await startServer({ invites: ["N1N2-1"], seed: 19, dbPath });
     const c = new Client(srv.baseUrl);
     const enr = await c.req("POST", "/api/sessions", {
-      body: { participant_code: "N1N2-1", consent_version: "pilot-consent-v1", consent_accepted: true },
+      body: { participant_code: "N1N2-1", consent_version: "v0.4", consent_accepted: true },
     });
     expect(enr.status).toBe(200);
     const sessionId = enr.json.session_id as string;
@@ -898,23 +902,19 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
       body: { phase: "pre", case_id: testCaseId, expected_seq: 0, request_id: "n1-open", actions: [{ type: "case_open" }] },
     });
     expect(op.status).toBe(200);
-    expect(op.json.breakdown_opened).toBe(false);
-    expect(Object.keys(op.json.state.cells.A)).toEqual(["overall"]);
-    expect(Object.keys(op.json.state.cells.B)).toEqual(["overall"]);
+    expect(Object.keys(op.json.state.A)).toEqual(["overall"]);
+    expect(Object.keys(op.json.state.B)).toEqual(["overall"]);
 
     // N1: GET /api/cases/:id BEFORE breakdown_open MUST withhold group rows (overall totals only)
     const beforeView = await c.req("GET", `/api/cases/${testCaseId}`);
     expect(beforeView.status).toBe(200);
-    expect(beforeView.json.breakdown_opened).toBe(false);
-    expect(Object.keys(beforeView.json.public.table.A)).toEqual(["overall"]);
-    expect(Object.keys(beforeView.json.public.table.B)).toEqual(["overall"]);
-    expect(Object.keys(beforeView.json.state.cells.A)).toEqual(["overall"]);
-    expect(Object.keys(beforeView.json.state.cells.B)).toEqual(["overall"]);
-    expect(beforeView.json.public.table.A.overall).toEqual(expectedSum("A"));
-    expect(beforeView.json.public.table.B.overall).toEqual(expectedSum("B"));
+    expect(Object.keys(beforeView.json.table.A)).toEqual(["overall"]);
+    expect(Object.keys(beforeView.json.table.B)).toEqual(["overall"]);
+    expect(beforeView.json.table.A.overall).toEqual(expectedSum("A"));
+    expect(beforeView.json.table.B.overall).toEqual(expectedSum("B"));
     for (const gid of groupIds) {
-      expect(beforeView.json.public.table.A[gid]).toBeUndefined();
-      expect(beforeView.json.state.cells.A[gid]).toBeUndefined();
+      expect(beforeView.json.table.A[gid]).toBeUndefined();
+      expect(beforeView.json.table.B[gid]).toBeUndefined();
     }
 
     // N1: breakdown_open reveals full group rows in event receipt AND subsequent GET /api/cases/:id
@@ -922,22 +922,20 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
       body: { phase: "pre", case_id: testCaseId, expected_seq: op.json.last_seq, request_id: "n1-bd", actions: [{ type: "breakdown_open" }] },
     });
     expect(bd.status).toBe(200);
-    expect(bd.json.breakdown_opened).toBe(true);
     for (const gid of groupIds) {
-      expect(bd.json.state.cells.A[gid]).toBeDefined();
-      expect(bd.json.state.cells.B[gid]).toBeDefined();
+      expect(bd.json.state.A[gid]).toBeDefined();
+      expect(bd.json.state.B[gid]).toBeDefined();
     }
 
     const afterView = await c.req("GET", `/api/cases/${testCaseId}`);
     expect(afterView.status).toBe(200);
-    expect(afterView.json.breakdown_opened).toBe(true);
     for (const gid of groupIds) {
-      expect(afterView.json.public.table.A[gid]).toBeDefined();
-      expect(afterView.json.state.cells.A[gid]).toBeDefined();
+      expect(afterView.json.table.A[gid]).toBeDefined();
+      expect(afterView.json.table.B[gid]).toBeDefined();
     }
 
     // Submit valid response for the first test case
-    const commit = pickCorrectTokens(srv.ctx, kase, afterView.json.options);
+    const commit = pickCorrectTokens(srv.ctx, kase, afterView.json);
     const originalBody = {
       phase: "pre",
       case_id: testCaseId,
@@ -947,8 +945,8 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     };
     const accepted = await c.req("POST", "/api/responses", { body: originalBody });
     expect(accepted.status).toBe(200);
-    expect(accepted.json.accepted).toBe(true);
-    const nextCaseId = accepted.json.next.case_id as string;
+    expect(accepted.json.outcome).toBe("accepted");
+    const nextCaseId = accepted.json.next_case_id as string;
     const acceptedSeq = accepted.json.last_seq as number;
     expect(nextCaseId).not.toBe(testCaseId);
 
@@ -957,7 +955,7 @@ describe("Backend B1-B9a (real @tth/engine + node:sqlite + fetch)", () => {
     const srv2 = await startServer({ invites: ["N1N2-1"], seed: 99, dbPath });
     const cReload = new Client(srv2.baseUrl);
     const reSess = await cReload.req("POST", "/api/sessions", {
-      body: { participant_code: "N1N2-1", consent_version: "pilot-consent-v1", consent_accepted: true },
+      body: { participant_code: "N1N2-1", consent_version: "v0.4", consent_accepted: true },
     });
     expect(reSess.status).toBe(200);
 

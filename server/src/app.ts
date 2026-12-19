@@ -92,12 +92,12 @@ const studyResponseSchema = z
   })
   .strict();
 
-const gameSessionSchema = z
-  .object({
-    mode: z.enum(["coded", "demo"]).optional(),
-    game_code: z.string().min(1).max(200).optional(),
-  })
-  .strict();
+const gameSessionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("start") }).strict(),
+  z.object({ action: z.literal("resume"), resume_code: z.string().min(1).max(200) }).strict(),
+  z.object({ action: z.literal("demo") }).strict(),
+  z.object({ action: z.literal("judge_demo") }).strict(),
+]);
 
 const gameRunCreateSchema = z
   .object({
@@ -189,10 +189,11 @@ function readGameIdentity(ctx: AppContext, req: Request, required: boolean): Gam
     throw new HttpError(401, "invalid_game_session");
   }
   if (demo) {
-    if (!ctx.demo.demo_sessions.has(demo)) {
+    const mode = ctx.demo.demo_sessions.get(demo);
+    if (!mode) {
       throw new HttpError(401, "invalid_demo_session");
     }
-    return { kind: "demo", demo_session_id: demo };
+    return { kind: "demo", demo_session_id: demo, mode };
   }
   if (required) throw new HttpError(401, "unauthorized");
   return null;
@@ -366,7 +367,7 @@ export function createApp(config: ServerConfig = {}, staticDir?: string): Create
 
   app.post("/api/game/sessions", (req, res, next) => {
     try {
-      const body = parseBody(gameSessionSchema, req.body ?? {});
+      const body = parseBody(gameSessionSchema, req.body);
       const { identity, response } = startOrResumeGameSession(ctx, body);
       if (identity.kind === "coded") {
         // Clear any demo cookie and set coded game cookie (player_id; never raw game code)

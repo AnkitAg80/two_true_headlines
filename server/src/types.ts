@@ -317,16 +317,14 @@ export type SessionStatus = "active" | "waiting" | "incomplete" | "delayed_missi
 
 export interface NextInfo {
   status: SessionStatus;
-  phase: StudyPhase | "complete";
-  form_id: "" | StudyForm;
+  phase: StudyPhase | null;
+  form_id: "" | StudyForm | null;
   case_id: string | null;
   last_seq: number;
-  available_at?: string;
-  main_deadline_at?: string;
-  reason?: "main_timeout" | "core_incomplete" | "delayed_missing";
-  at?: string;
-  incomplete_at?: string;
-  return_url?: string;
+  available_at: string | null;
+  main_deadline_at: string | null;
+  terminal_reason: "main_timeout" | "core_incomplete" | null;
+  terminal_at: string | null;
 }
 
 export interface StudySessionRow {

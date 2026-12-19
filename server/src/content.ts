@@ -230,7 +230,7 @@ export function normalizeGameManifest(
   return {
     content_version: contentVersion,
     protocol_version: raw.protocol_version,
-    consent_version: raw.consent_version ?? "pilot-consent-v1",
+    consent_version: raw.consent_version ?? "v0.4",
     study_close_at: studyCloseAt,
     forms: {
       A: [...raw.forms.A],
