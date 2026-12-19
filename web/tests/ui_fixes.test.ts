@@ -153,17 +153,17 @@ describe("F-07, F-08, F-10, F-12, F-13, F-14", () => {
     expect(renderToStaticMarkup(createElement(Desk, deskProps({ ...run.case, hintsEnabled: false })))).not.toContain("Show a hint");
   });
   it("F-13 map headings and the multi-story final puzzle title", () => {
-    expect(puzzleTitle("L5", "Tech Consumer Weekly")).toBe("Front page (3 stories)");
-    expect(puzzleTitle("L1-1", "Hospitals")).toBe("Hospitals");
+    expect(puzzleTitle("L5", "Tech Consumer Weekly")).toBe("Final test: 3 new stories, no hints");
+    expect(puzzleTitle("L1-1", "Hospitals")).toBe("Which hospital is safer?");
     const map = { content_version: "v", progress_source: "server" as const, levels: [
       { level_id: "L1", name: "Spot it", puzzles: [{ puzzle_id: "L1-1", title: "Hospitals", locked: false, complete: false, stars: null, active: false }] },
       { level_id: "5", name: "Front page", puzzles: [{ puzzle_id: "L5", title: "Tech Consumer Weekly", locked: true, complete: false, stars: null, active: false }] },
     ] };
     const html = renderToStaticMarkup(createElement(MapView, { map, onOpen: noop, onExit: noop }));
-    expect(html).toContain("L1: Spot it");
+    expect(html).toContain("Level 1: Spot it");
     expect(html).not.toMatch(/Level L1/);
     expect(html).toContain("Level 5: Front page");
-    expect(html).toContain("Front page (3 stories)");
+    expect(html).toContain("Final test: 3 new stories, no hints");
     expect(PUZZLES.find((p) => p.puzzle_id === "L5")!.case_ids.length).toBe(3);
   });
   it("F-14 copy buttons and Back buttons", () => {

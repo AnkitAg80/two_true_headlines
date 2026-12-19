@@ -19,4 +19,5 @@ export const WORKED_STEPS = [
   "File a headline for the finished table.",
 ] as const;
 
-export const EDITOR_HELP = "Select a pass, then a failure in another group of the same program. Combined totals stay locked.";
+export const EDITOR_HELP =
+  "How to play: each mark is one student; a filled mark passed, an empty one failed. Click a passed student in one group, then a failed student in the other group of the SAME centre, and they swap groups. Each centre's total passes never change, only which group they sit in. Your goal: make A beat B inside every group while B still wins overall.";

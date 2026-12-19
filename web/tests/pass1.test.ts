@@ -690,10 +690,10 @@ describe("copy and screens", () => {
       children: createElement(Home, { ready: false, onCoded: () => undefined, onDemo: () => undefined, onJudge: () => undefined, onStudy: () => undefined }),
     }));
     expect(home).toContain("HYPOTHETICAL");
-    expect(home).toContain("Play with a resume code");
-    expect(home).toContain("Try on this browser");
+    expect(home).toContain("Play with a code");
+    expect(home).toContain("Play on this browser");
     expect(home).toContain("Try the main puzzle");
-    expect(home).toContain("Enter the study");
+    expect(home).toContain("Join the study");
     expect(home).toContain("disabled");
     const app = renderToStaticMarkup(createElement(App, { client: null }));
     expect(app).toContain("data-hypothetical=\"true\"");

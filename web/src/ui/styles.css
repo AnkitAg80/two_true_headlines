@@ -57,6 +57,9 @@ a.skip:focus {
 .mast { padding-top: 1.2rem; }
 
 .home-btn { float: right; }
+.muted { opacity: 0.75; }
+.intro { padding: 1rem 1.2rem; border: 2px solid var(--ink); background: var(--card); }
+.intro h2 { margin-top: 0; }
 
 .stamp {
   display: inline-block;
