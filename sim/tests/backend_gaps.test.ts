@@ -1,4 +1,4 @@
-// Backend gap closure (kiro): B3 restart persistence, B5 independent CSV replay, B8/B8b 48 h gate and close states,
+﻿// Backend gap closure (kiro): B3 restart persistence, B5 independent CSV replay, B8/B8b 48 h gate and close states,
 // B9a snapshot consistency and secrets. Black-box HTTP, own scorer, own SQL reads. Does not edit server/.
 // Run: npx vitest run sim/tests/backend_gaps --pool=threads
 import { afterAll, describe, expect, it } from "vitest";
@@ -378,7 +378,7 @@ describe("B5 / B8 / B9a full protocol world", () => {
       const resp = stored.find((r) => r.session_id === row.session_id && r.phase === row.phase && r.case_id === row.case_id)!;
       expect(resp, key).toBeDefined();
       const commit = JSON.parse(resp.commit_json) as { comparison: string; numbers: string[]; headline: string; limitation: string };
-      const kase = CASES.get(row.case_id)!;
+      const kase = CASES.get(row.case_id!)!;
       // the stored commit holds canonical indices (server normalisation); my own record of the filed tokens must map to them
       const mine = FILED.find((q) => q.sid === row.session_id && q.phase === row.phase && q.case_id === row.case_id)!;
       expect(mine, key).toBeDefined();
@@ -530,16 +530,16 @@ describe("B5 / B8 / B9a full protocol world", () => {
     for (const id of ["l1-2-buses", "l1-3-shelters", "l2-2-clinics", "l3-1-schools", "l4-3-districts", "l5-1-batteries", "run_"]) expect(all).not.toContain(id);
     // only study cases appear
     const studyCases = new Set<string>([...MANIFEST.forms.A, ...MANIFEST.forms.B, ...MANIFEST.forms.D, "main-coaching", "t1-hospitals", "t2-freethrows", "t3-tutoring"]);
-    for (const r of parseCsv(files["export.csv"]!).rows) expect(studyCases.has(r.case_id), r.case_id).toBe(true);
+    for (const r of parseCsv(files["export.csv"]!).rows) expect(studyCases.has(r.case_id!), r.case_id).toBe(true);
     // session ids in the export are opaque ids, not the invite code or its hash
-    for (const r of parseCsv(files["enrollment.csv"]!).rows) { expect(r.session_id).toMatch(/^[0-9a-f]{20,}$/); expect(codes.includes(r.session_id)).toBe(false); }
+    for (const r of parseCsv(files["enrollment.csv"]!).rows) { expect(r.session_id).toMatch(/^[0-9a-f]{20,}$/); expect(codes.includes(r.session_id!)).toBe(false); }
     // enrollment status for the world after delayed
     const enr = parseCsv(files["enrollment.csv"]!).rows;
     expect(enr.length).toBe(8);
     expect(enr.every((r) => r.status === "complete")).toBe(true);
     expect(enr.every((r) => Number(r.accepted_count) === 13)).toBe(true);
     // unauthorised
-    for (const hdr of [{}, { authorization: "Bearer nope" }, { authorization: ADMIN }, { authorization: `Basic ${ADMIN}` }]) {
+    for (const hdr of [{}, { authorization: "Bearer nope" }, { authorization: ADMIN }, { authorization: `Basic ${ADMIN}` }] as Record<string, string>[]) {
       const r = await s.client().go("GET", "/api/export.zip", undefined, hdr);
       expect(r.status).toBe(401);
       expect(r.text).not.toMatch(/session_id/);
@@ -576,7 +576,7 @@ describe("B8b terminal states at expiry and study close, with no client request 
       const by = (sid: string) => enr.find((r) => r.session_id === sid)!;
       expect(by(W.sid).status).toBe("incomplete");
       expect(by(W.sid).incomplete_reason).toBe("main_timeout");
-      expect(Date.parse(by(W.sid).incomplete_at)).toBe(openedAt + 10 * 60_000);
+      expect(Date.parse(by(W.sid).incomplete_at!)).toBe(openedAt + 10 * 60_000);
       expect(by(Z.sid).status).toBe("active");
       expect(by(Z.sid).accepted_count).toBe("0");
       expect(by(Y.sid).status).toBe("active");

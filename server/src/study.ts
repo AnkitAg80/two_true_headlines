@@ -1214,37 +1214,6 @@ function normalizeAndValidateRefs(
   return [a.ref, b.ref];
 }
 
-function feedbackForPractice(
-  ctx: AppContext,
-  kase: Case,
-  canonical: NormalizedCommit,
-  score: { comparison: 0 | 1; numbers: 0 | 1; headline: 0 | 1; limitation: 0 | 1; total: number },
-  gradedState: State,
-): Record<string, unknown> {
-  const feedback: Record<string, unknown> = {
-    items: {
-      comparison: score.comparison,
-      numbers: score.numbers,
-      headline: score.headline,
-      limitation: score.limitation,
-    },
-    total: score.total,
-    answer_key: {
-      comparison: kase.answerKey.comparison,
-      numbers: [...kase.answerKey.numbers],
-      headline: kase.answerKey.headline,
-      limitation: kase.answerKey.limitation,
-    },
-    explanation: caseExplanation(kase),
-  };
-  if (kase.kind === "build") {
-    feedback.original_state = ctx.engine.initialState(kase);
-    feedback.submitted_state = gradedState;
-    feedback.goal_met = true;
-  }
-  return feedback;
-}
-
 export function processResponse(
   ctx: AppContext,
   sessionId: string,
