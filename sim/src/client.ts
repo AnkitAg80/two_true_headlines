@@ -80,8 +80,8 @@ export async function enroll(base:string,code:string,version:string) {
           }
         }
       } else if (['expert','always-splitter','greedy-planner','random-swapper'].includes(bot)) {
-        const opened=await events([{type:'breakdown_open'}])
-        if (opened.state) t=opened.state.cells // group rows are withheld until the open is logged (N1)
+        await events([{type:'breakdown_open'}])
+        t=(await request<Projection>('cases/'+encodeURIComponent(case_id))).state.cells // group rows are withheld until the open is logged (N1)
       }
       await write('responses',{commit:answers(bot,v,t,draw)})
     }
