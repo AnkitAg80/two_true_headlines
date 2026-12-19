@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.base.json", "include": ["engine", "content", "server", "analysis", "sim", "web/src"] }

@@ -1,0 +1,81 @@
+# Two True Headlines: Evaluation / Pilot Plan (DRAFT v0.4.1 — edited by agy)
+
+> **OVERRIDE (19 Dec, user decision):** [timeline.md](timeline.md) v0.4 is authoritative. Submission is on **20 Dec**, and the core pilot (pre → practice → post) runs the same day. If fewer than 8 people complete it, it becomes a usability study. The 48h delayed form stays open after submission (`study_close_at` is later than the submission snapshot), and retention is reported as **untested** at submission. Discrimination claims require the same-winner probes below to defeat the fitted shortcut.
+
+> Status: v0.1 by Claude (19 Dec 2026); v0.2–v0.4 by agy (19 Dec 2026); v0.4.1 by agy (19 Dec 2026) — added matched same-winner subgroup probes `a3-trains` (Form A) and `b3-studios` (Form B) to test subgroup discrimination without rewarding blind reversal, updated core response count (`10`) and session time (`~28 min`), and aligned §6 release/snapshot notes with Claude's Dec 20 [timeline.md](timeline.md) (distinguishing Dec 20 submission snapshot from `study_close_at`).
+> Related: [levels.md](levels.md) · [content.md](content.md) · [architecture.md](architecture.md) · [data_model.md](data_model.md) · [verification.md](verification.md) · [timeline.md](timeline.md)
+
+## 1. Research question
+Does **constructing** a Simpson's-paradox reversal under locked totals (`editor`) improve transfer to unseen stories more than an **equal-time worked example** (`worked_example`), without causing students to reject valid overall claims (false alarms) or misapply splitting to post-treatment mediators?
+
+## 2. Experimental design & mapping to game levels (`levels.md` §6)
+- **Participants:** Target **8–12** high-school seniors / first-year college students (or general literate college-age volunteers if intro-stats classes are on winter break—disclosed transparently). Recruit by **20 Dec**, over-recruiting to **12–14** to buffer winter-break drop-off, and book conditional ≥ 48 h return slots upfront (leaving time to complete the ~8-minute delayed form before `study_close_at` on Dec 27).
+- **Assignment:** Randomised, counterbalanced 2 × 2 design — `condition` (`editor` vs. `worked_example`) × `form_order` (`A_B` vs. `B_A`), enforced by **complete aligned enrollment blocks of 4** (`F-C2`: each complete aligned block fills all 4 cells once; an arbitrary cross-block sliding window such as `BCDD` may repeat a cell). Re-entering the same private invitation code resumes without re-randomising or consuming a new slot.
+- **Test-form membership & shuffling:** Forms A (`a1-airlines`, `a2-couriers`, `a3-trains`), B (`b1-treatments`, `b2-courses`, `b3-studios`), and D (`d1-colleges`, `d2-assembly`, `d3-studyapp`) define **form membership**, never a fixed presentation sequence. At enrollment the server shuffles case order independently within each test form (`test_order_json`), preserves that order across refreshes/resume, and analysis pairs pre/post items by **case type** (`reversal`: `a1`/`b1`; `overall-correct`: `a2`/`b2`; `same-winner subgroup`: `a3`/`b3`) regardless of display position. Practice stays in fixed order (`main-coaching → t1-hospitals → t2-freethrows → t3-tutoring`).
+- **Pilot isolation from the 5-level game (`levels.md` §6):**
+  - Only **4** game cases appear in pilot practice: `L2-1` (`main-coaching`), `L1-1` (`t1-hospitals`), `L4-1` (`t2-freethrows`), and `L4-2` (`t3-tutoring`).
+  - Pilot test Forms A, B, and D (**9 cases total**) **never appear in the game**, keeping all test stories unseen.
+  - **No level map, stars, hints, or unlock checks** appear inside pilot sessions. Stars are game-product feedback only and are never used as pilot outcomes. After completing the delayed test, participants may be offered a separate link to play the full 5-level game without importing study history.
+- **Format:** Remote, link-based browser session. **~28 min** core session (10 accepted responses) + **~8 min** delayed test (3 accepted responses, ≥ 48 h later).
+- **Phase mapping to DB (`data_model.md` §2):** Stored phases are `pre`, `practice`, `post`, `delayed`. Guided transfers (`t1`, `t2`, `t3`) run inside `phase = 'practice'` (after `main-coaching`, before `post`) for **both** arms with identical post-commit explanations.
+
+| Phase (`db.phase`) | Time | Content (Game Slot) | Feedback shown? |
+|---|---:|---|---|
+| Consent + intro | 2 min | Plain-language consent, pre-issued invitation code, **HYPOTHETICAL** data notice | — |
+| Pre-test (`pre`) | 6 min | Form A (`a1`, `a2`, `a3`) or Form B (`b1`, `b2`, `b3`), shuffled within form, cold; breakdown collapsed | None (completion receipt only) |
+| Practice — Main (`practice`) | **10 min (hard server cutoff)** | **`editor`:** build reversal from `(7,30)` on `main-coaching` (`L2-1`) + commit · **`worked_example`:** equal-time 3-step static walkthrough of `(7,30) → (9,32)` + same commit | Yes (after accepted commit) |
+| Practice — Transfers (`practice`) | 4 min | Fixed order for both arms: `t1-hospitals` (`L1-1`, reversal) → `t2-freethrows` (`L4-1`, overall count) → `t3-tutoring` (`L4-2`, mediator) | Yes (after accepted commit) |
+| Post-test (`post`) | 6 min | Opposite matched form (B if pre was A; A if pre was B), shuffled within form, cold; breakdown collapsed | None (completion confirmation only) |
+| **Core session total** | **28 min** | *(10 accepted responses)* | |
+| Delayed (`delayed`, ≥ 48 h) | 8 min | Delayed Form D (`d1-colleges`, `d2-assembly`, `d3-studyapp`), shuffled within form, cold | None (completion confirmation only) |
+
+### Equal-time control, hints policy & main-practice cutoff (`architecture.md` §5, `data_model.md` §§2 & 4)
+- **Worked-example control (`worked_example`):** Reuses the exact `main-coaching` story, start state `(7,30)`, and canonical reversal `(9,32)` presented in 3 static read-through steps (no card-swapping, no worked-move instructions), followed by the identical `main-coaching` commit form and identical `t1`–`t3` transfers.
+- **Hints disabled in both pilot arms (`features.md` F-A6):** Isolates constructing vs. reading; hints remain in Levels 2–3 public/coded game play only.
+- **Main-practice deadline (same rule for BOTH arms):** Both `editor` and `worked_example` have exactly **10 minutes (`600 seconds`)** from the first server-recorded `case_open` on `main-coaching` (`main_deadline_at = first_open + 600 s`). Reopening, refreshing, resetting, inactivity, or disconnects never extend or restart the clock. The rule applies only to `main-coaching`.
+- **Late & retry boundary behavior (`verification.md` B8a–B8b):**
+  - A **new** `main-coaching` submission must be accepted **strictly before** `main_deadline_at` (`< 600,000 ms`; e.g., `599,999 ms` accepted, `600,000 ms` rejected with `409`). Reaching a winning build state without an accepted commit does not count.
+  - An **exact idempotent retry** (same `request_id` and matching payload digest) whose original acceptance **preceded** `main_deadline_at` returns its original accepted receipt even if retried after expiry or server restart (never converted into a timeout). Reusing that `request_id` with a different payload conflicts (`409`).
+  - At or after `main_deadline_at` with no accepted main commit, the session transitions to terminal status **`incomplete`** with `incomplete_reason = main_timeout` (effective at `main_deadline_at`, derived automatically on read, resume, or export even if the browser never reconnects). **No solution is shown, no response row is appended, no invented/zero score is assigned, and further study access is refused** (prior accepted pre-test work is preserved).
+- **Study close & attrition accounting (`data_model.md` §4):** At `study_close_at` (UTC, frozen in the pilot manifest), unfinished core sessions without `main_timeout` (including enrolled participants with zero events/responses) receive terminal status **`incomplete`** with `incomplete_reason = core_incomplete` (never inferring voluntary withdrawal from silence). Post completers without a complete delayed form receive status **`delayed_missing`** while retaining their immediate pre/post data for analysis. All attrition counts are reported transparently by arm and terminal reason so weaker editors cannot silently vanish from the comparison.
+
+## 3. Measures (100% server-computed from paired snapshot archive)
+Admin export (`GET /api/export.zip`) produces one consistent SQLite snapshot containing **`export.csv`** (accepted responses) and **`enrollment.csv`** (one row per consented session, including zero-response sessions and terminal statuses). Analysis runs via `npm run analyze -- export.csv enrollment.csv`, starting from `enrollment.csv` and left-joining `export.csv`. Every test case (`a1`, `a2`, `a3`, `b1`, `b2`, `b3`, `d1`, `d2`, `d3`) is scored `0–4` (`comparison` 1 + `numbers` 1 + `headline` 1 + `limitation` 1) against frozen canonical template indices (`levels.md` §4, `content.md` §0 & §6).
+
+1. **Primary outcome — Reversal transfer gain:** `post_reversal − pre_reversal` (`-4` to `+4`, paired by case type `a1`/`b1`) comparing `editor` vs. `worked_example` among paired completers (`incomplete` and unpaired records excluded; zero filling forbidden).
+2. **Subgroup discrimination — Same-winner subgroup accuracy (`a3`/`b3`):** Commit score (`0–4`) and headline accuracy on `a3-trains` / `b3-studios` (where the visible combined leader also wins every group), paired pre vs. post by arm, verifying that learners inspect group rates rather than blindly reversing the visible overall winner.
+3. **Anti-overcorrection — False-alarm rate:** Share of eligible overall-correct test items (`a2`, `b2`, `d2`) where the learner chose `comparison = "by_level"` **or** picked a non-key/misleading canonical headline index (`1`/`2`/`3` on `a2`, `0`/`2`/`3` on `b2`, `1`/`2`/`3` on `d2`), counted at most once per response (`data_model.md` §4). Reported separately at pre, post, and delayed, by arm.
+4. **Causal boundary — Mediator accuracy:** Commit score (`0–4`) and `comparison = "overall"` accuracy on `t3-tutoring` (practice) and `d3-studyapp` (≥ 48 h delayed transfer), testing whether learners avoid splitting by post-treatment variables.
+5. **Spontaneous evidence-seeking (`opened_breakdown`):** Share of cold test items (`pre`, `post`, `delayed`) where the learner clicked "View group breakdown" **before** submitting their commit (`breakdown_open` before `submit_seq`).
+6. **Delayed retention (≥ 48 h):** `d1-colleges` vs. `post_reversal`, `d2-assembly` false-alarm rate vs. `post_overall`, and `d3-studyapp` score, plus exact `hours_since_post` and return rate by arm.
+7. **Attrition & process telemetry (descriptive):** Enrolled counts, paired completers, `main_timeout`, `core_incomplete`, `delayed_missing` by arm; plus `moves_to_goal`, total moves, rejected moves, resets, and `seconds_on_case` (time parity check).
+
+### Statistical reporting (small-N discipline)
+- Report **every consented participant's** status from `enrollment.csv` (including zero-response sessions, `main_timeout`, `core_incomplete`, `delayed_missing`, zero-gain, and negative-gain trajectories—no cherry-picking).
+- Report condition means, mean paired differences, and **non-parametric participant-level bootstrap 95% percentile intervals** (10,000 resamples within arm, logged seed). **No p-value claims at N = 8–12.**
+
+## 4. Pre-registered failure conditions (locked before any data)
+1. **No editor advantage:** If `editor` mean reversal gain ≤ `worked_example` mean reversal gain (among paired completers) → report *"no advantage of constructing over worked example shown."*
+2. **Learned blind suspicion (scoped to `editor` arm, paired completers):** If `editor` mean reversal score rises, **but** the `editor` arm's overall-correct false-alarm rate (`a2`/`b2`) rises by **≥ 25 percentage points** from pre to post among paired completers → report *"learned suspicion, not discrimination."* *(Both arms' pre/post false-alarm rates are also reported side-by-side for full transparency.)*
+3. **Under-powered core sample:** If fewer than **8 participants** complete `pre → practice → post` → downgrade explicitly to a **usability & think-aloud report** with zero learning-gain claims.
+4. **Holiday retention attrition (given an adequate core sample of ≥ 8):** If fewer than **50%** of core completers return for the ≥ 48 h delayed form → report immediate pre/post outcomes only and explicitly state that delayed retention is untested.
+5. **Time-on-task confound:** If one arm's mean `seconds_on_case` on `main-coaching` exceeds the other by strictly **> 40%** → flag the time-on-task difference explicitly beside the outcome.
+
+## 5. Ethics, privacy, and honest disclosure
+- **Pre-issued invitation codes vs. public report labels (`architecture.md` §3):** Before enrollment, the study issues each invited volunteer a **private high-entropy invitation code** (validated against a hash-only server allowlist; codes outside the allowlist are rejected). Entering that invitation code creates or resumes the participant's session via `POST /api/sessions`; the database stores only `participant_code_hash` (never raw codes, names, emails, or IP addresses). Public reports and charts assign fresh sequential display labels (`P01`, `P02`, …) derived only from anonymized exports—never usable to resume a session—and never publish individual timestamps.
+- **Consent:** Consent wording is frozen in headless pilot tooling (`F-D3`) and rendered on the entry consent screen (`F-E1`). It explains voluntary participation, right to quit anytime, hypothetical data, and anonymized public reporting. Declining consent creates no database row.
+- **Sample honesty:** If winter-break volunteers are general college/HS peers rather than an enrolled intro-statistics cohort, state the exact sample composition in the Devpost write-up.
+
+## 6. Calendar & Snapshot Distinction (authoritative schedule: [timeline.md](timeline.md) v0.4, Dec 20 sprint)
+> **[timeline.md](timeline.md) is authoritative for build starts and submission timing (finish by Sun 20 Dec 2026).** All four streams (`S1–S4`) start in parallel against the frozen v0.4 contracts, and two independent verification passes must approve the integrated deployed build before any live pilot session begins.
+> - **Submission snapshot (20 Dec evening) vs. `study_close_at` (post-delayed cutoff, e.g., 27 Dec 2026 UTC):** Do **not** set `study_close_at` to 20 Dec, which would block the promised 48 h delayed form (`delayed_missing`). Instead, freeze a read-only **submission snapshot** (`export.zip`) on **20 Dec evening** for the early Devpost submission while leaving `study_close_at` open after the ≥ 48 h return window (reserving at least 15 min after release to complete the 8-min delayed form).
+> - **Reporting rules at 20 Dec submission:** Delayed retention is explicitly reported as **"planned / untested at submission"** (updated before 28 Dec only if delayed returns are collected and exported before the Devpost deadline). If fewer than **8 participants** complete `pre → practice → post` by the 20 Dec submission snapshot, apply §4 rule #3 strictly (usability & observed-choice report only, zero learning-gain claims).
+
+| CST Date | Milestone (per [timeline.md](timeline.md)) |
+|---|---|
+| **19 Dec, night** | Docs frozen; repo scaffolded; parallel workstreams `S1` (Engine), `S2` (Content, 24 cases), `S3` (Backend), `S4` (Pilot tooling) start; pilot invites sent |
+| **20 Dec, morning** | `S1` + `S2` pass 1 & pass 2 → **engine/content freeze**; `S3` switches to real engine; `S5` (UI) starts |
+| **20 Dec, midday** | `S3` + `S4` pass 1 & pass 2 → **backend/tooling freeze**; deploy to staging |
+| **20 Dec, afternoon** | `S5` pass 1 & pass 2 on deployed build; same-day mini pilot sessions (`pre → practice → post`) only after both passes approve |
+| **20 Dec, evening** | Take read-only **submission snapshot** (`export.zip`), run `npm run analyze -- export.csv enrollment.csv`, film demo video, finalize write-up (marking 48 h delayed retention untested at submission), **submit early on Devpost** |
+| **22–27 Dec** *(optional)* | If participants complete the automatic ≥ 48 h delayed form before `study_close_at`, export final snapshot and optionally update Devpost before 28 Dec 11:45 PM CST |
