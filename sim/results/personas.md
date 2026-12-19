@@ -116,3 +116,35 @@
 | **F-14** | **1** | UI (`web/src/ui/panels.tsx`) | No `"Copy"` button on once-only resume code; no `"Back"` button on `Resume code` or Demo intro screens. | Add copy button + `"Back"` buttons returning to Home. |
 | **F-15** | **1** | UI (`web/src/ui/App.tsx`) | No `"Back to the level map"` button while inside an active puzzle (only after filing). | Add a secondary `"Back to level map"` control in game play (saves unfinished run on server). |
 | **F-16** | **1** | UI (`web/src/ui/styles.css`) | Radio `<label>` rows lack explicit `min-height: 44px` for mobile touch ergonomics; Sam flagged `"tiers"`, `"pooled"`, `"descriptive"` wording load. | Add `min-height: 44px; display: flex; align-items: center; gap: 0.5rem;` on radio labels; consider plain-language glossary line for `"tiers"` / `"combined"`. |
+
+---
+
+## Re-check — PASS 2 (cross-verification of kiro's `web/` fixes, 19 Dec 2026, agy)
+
+- **Target:** `http://localhost:8900` (rebuilt, fresh DB, `study_open: true`, `content_version: 0.4.2`).
+- **Browser:** Real Chrome via `opencli` (`1266x666`). Note: no code edited during re-check.
+- **Honesty scope note:** F-01, F-02, F-03, F-04, F-06, F-07, F-08, F-09, F-10, F-11, F-14, and F-15 were verified **live in Chrome**. F-05 (`sameCells`), F-12 (`plural`), and F-13 (`puzzleTitle`) were confirmed in source ([CorrectionView.tsx](file:///C:/Users/ankit/Downloads/super_hackathon/constructEd/two-true-headlines/web/src/ui/CorrectionView.tsx), [fraction.ts](file:///C:/Users/ankit/Downloads/super_hackathon/constructEd/two-true-headlines/web/src/fraction.ts), [MapView.tsx](file:///C:/Users/ankit/Downloads/super_hackathon/constructEd/two-true-headlines/web/src/ui/MapView.tsx)).
+
+| ID | Result | Evidence |
+|---|---|---|
+| **F-01** | **PASS** | `GET /api/health` returns `study_open: true`. Consent shows `"Leave blank to get an anonymous code"`, submits blank without blocking, displays `anon-6SUrP-PrO2iKREPUuUh3QhnQ` once with `Copy` and `I saved it, start the pre-test`, then opens `Pre-test, 1 of 3`. |
+| **F-02** | **PASS** | Deadline banner appears **only** on `Main practice` (`main-coaching`); absent on `Pre-test, 1–3 of 3` and `Follow-up story, 1 of 3` (`t1-hospitals`). |
+| **F-03** | **PASS** | Live local-time countdown: `About 10 minutes left (ends 5:19 PM). Reopening does not add time.` → updated to `About 9 minutes left (ends 5:19 PM).` (no raw ISO timestamp). |
+| **F-04** | **PASS** | Live Judge `L2-1` renders proportional 20-mark glyphs matching shapes: Centre A `7/10` = `■■■■■■■■■■■■■■□□□□□□ square` (14/20), Centre B `30/40` = `◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◇◇◇◇◇ diamond` (15/20), Centre A `26/40` = `■■■■■■■■■■■■■□□□□□□□ square` (13/20), Centre B `7/10` = `◆◆◆◆◆◆◆◆◆◆◆◆◆◆◇◇◇◇◇◇ diamond` (14/20). |
+| **F-05** | **PASS** | `After filing` on `main-coaching` shows full plain-language explanation. `CorrectionView.tsx` now uses `sameCells()` (key-order-independent) and omits blank `<p>` tags. |
+| **F-06** | **PASS** | `t1-hospitals` shows full explanation in `role=status` after filing (`"Hospital X led inside both mild (190/200, 95%) and severe (30/100, 30%) groups..."`). |
+| **F-07** | **PASS** | Live headers show `Pre-test, 1 of 3`, `Pre-test, 2 of 3`, `Pre-test, 3 of 3`, `Main practice`, `Follow-up story, 1 of 3`. |
+| **F-08** | **PASS** | Live Judge `L2-1` shows button `Show a hint` and helper line `Using a hint skips the On your own star.` |
+| **F-09** | **PASS** | `window.scrollY === 0` (`page_scroll: 0↑ 1.5↓`) after every `Next story` transition. |
+| **F-10** | **PASS (minor nit)** | `"display"` suffix removed (`= 77.0%`, `33/50 (66.0%)`). Minor nit remains: stray spaces around `/` and before `.` (`Coastal Rail 77 / 100 .`). |
+| **F-11** | **PASS** | Live tables show `77 on time out of 100 (23 late) = 77.0%`, `220 survived out of 300 (80 died) = 73.3%`, `9 passed out of 10 (1 did not pass) = 90.0%`. |
+| **F-12** | **PARTIAL (minor)** | Singular/plural fixed (`plural()` in `fraction.ts`: `"1 failure"` vs `"failures"`). `l1-2-buses` commit prompt still reads `"led on on-time"` (kept to preserve C7 content check). |
+| **F-13** | **PASS (minor)** | `MapView.tsx` uses `puzzleTitle()` to label multi-story `L5` as `(3 stories)` and formats headings `L1: Spot it` (drops double `"Level"`). |
+| **F-14** | **PASS** | Live verified `Back` on Study consent and `Resume code`, plus `Copy` on anonymous code notice (and `ResumeNotice` in `panels.tsx`). |
+| **F-15** | **PASS** | Live verified `Leave the preview` available during active Judge `L2-1` (returned cleanly to Home). |
+
+### One New Minor Note Spotted (Sev 1)
+- **`N-WE1` (Sev 1, UI `Desk.tsx`):** On the `worked_example` arm (`main-coaching`), `Step 1` reads `"Read the starting table. The combined totals are locked."` while displaying `controlEnd` `(9, 32)` instead of `start` `(7, 30)`. (Non-blocking; all 3 steps still work cleanly.)
+
+### Overall PASS 2 Verdict
+**PASS — ready to ship.** Zero Severity-3 or Severity-2 blockers remain. F-01 through F-09, F-11, F-14, and F-15 all pass cleanly; only three tiny cosmetic nits remain (`77 / 100 .` spacing, `"led on on-time"` in `l1-2-buses`, and `N-WE1` worked-example Step 1 table display).

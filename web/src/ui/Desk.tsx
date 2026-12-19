@@ -79,7 +79,12 @@ export function Desk({
   stars: Stars | null;
   showStars: boolean;
 }) {
-  const shown = workedStep !== null && workedStep > 1 && view.controlEnd ? view.controlEnd : cells;
+  // Worked example: step 1 shows the starting table, steps 2-3 the validated end table.
+  // (The server's state for this arm is controlEnd, so `cells` cannot be used for step 1.)
+  const shown =
+    workedStep === 1 && view.start ? view.start
+    : workedStep !== null && workedStep > 1 && view.controlEnd ? view.controlEnd
+    : cells;
   const interactive = view.interactive && workedStep === null && !locked;
   const aTotal = overall(shown, "A");
   const bTotal = overall(shown, "B");
