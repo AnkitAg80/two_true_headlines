@@ -18,6 +18,8 @@ export interface ServerConfig {
   content?: LoadedContent;
   contentDir?: string;
   adminToken?: string;
+  /** Allow public anonymous study enrollment (issues a random resume code once). */
+  studyOpen?: boolean;
   /** SHA-256 hex hashes of pre-issued invitation codes (hash-only allowlist). */
   inviteHashes?: Iterable<string>;
   now?: () => number;
@@ -61,6 +63,7 @@ export interface AppContext {
     >
   > & {
     adminToken: string | undefined;
+    studyOpen: boolean;
     logger: Logger;
   };
   inviteHashes: ReadonlySet<string>;
@@ -73,12 +76,17 @@ function defaultContentDir(): string {
   return fileURLToPath(new URL("../../content", import.meta.url));
 }
 
+function parseEnvBool(value: string | undefined): boolean {
+  if (!value) return false;
+  return /^(1|true|yes|on)$/i.test(value.trim());
+}
+
 export function createContext(config: ServerConfig = {}): AppContext {
   let db: Db;
   if (config.db) {
     db = config.db;
   } else {
-    db = openDatabase(config.dbPath ?? ":memory:");
+    db = openDatabase(config.dbPath ?? process.env.DB_PATH ?? process.env.TTH_DB_PATH ?? ":memory:");
   }
 
   const content = config.content ?? loadContentFromDisk(config.contentDir ?? defaultContentDir());
@@ -91,7 +99,8 @@ export function createContext(config: ServerConfig = {}): AppContext {
       if (trimmed) inviteHashes.add(trimmed);
     }
   }
-  const adminToken = config.adminToken ?? process.env.TTH_ADMIN_TOKEN;
+  const adminToken = config.adminToken ?? process.env.ADMIN_TOKEN ?? process.env.TTH_ADMIN_TOKEN;
+  const studyOpen = config.studyOpen ?? parseEnvBool(process.env.STUDY_OPEN);
 
   return {
     db,
@@ -107,6 +116,7 @@ export function createContext(config: ServerConfig = {}): AppContext {
       rateLimit: config.rateLimit ?? { windowMs: 60_000, max: 600 },
       sessionCreateRateLimit: config.sessionCreateRateLimit ?? { windowMs: 60_000, max: 60 },
       adminToken: adminToken && adminToken.length > 0 ? adminToken : undefined,
+      studyOpen,
       logger: config.logger ?? silentLogger,
     },
     inviteHashes,

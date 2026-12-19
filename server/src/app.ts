@@ -40,7 +40,7 @@ import {
 
 const sessionSchema = z
   .object({
-    participant_code: z.string().min(1).max(200),
+    participant_code: z.string().max(200).optional(),
     consent_version: z.string().min(1).max(100),
     consent_accepted: z.boolean(),
   })
@@ -462,12 +462,14 @@ export function createApp(config: ServerConfig = {}, staticDir?: string): Create
   });
 
   // Serve static production web build if present (same origin)
-  const webDist = staticDir ?? join(process.cwd(), "web", "dist");
+  const webDist = staticDir ?? process.env.WEB_DIST ?? join(process.cwd(), "web", "dist");
   if (existsSync(webDist)) {
     app.use(express.static(webDist));
     app.get(/^(?!\/api\/).*/, (_req, res) => {
       res.sendFile(join(webDist, "index.html"));
     });
+  } else {
+    ctx.config.logger.warn(`static web build not found at ${webDist}; serving API only`);
   }
 
   // Error handler (never leaks secrets or stack traces)

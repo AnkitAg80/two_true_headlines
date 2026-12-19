@@ -106,3 +106,23 @@ Script: `pass2_content.py` (Python, `fractions.Fraction`, reads `content/cases/*
 - **Verification**:
   - `npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --noUncheckedIndexedAccess --esModuleInterop --skipLibCheck --types node server/src/index.ts` → **exit 0**.
   - `npx vitest run server --pool=threads` → **exit 0** (`Test Files 1 passed (1)`, `Tests 7 passed (7)`, `8018ms`).
+
+### Deploy Readiness (`server/` + `Dockerfile`, `render.yaml`, `.dockerignore`) (2026-12-19, agy)
+- **Live web build (`VITE_API=live`)**: Verified `VITE_API=live npx vite build --config web/vite.config.ts` builds in `405ms` producing `web/dist/index.html`, `live-JRdy0byE.js` (1.21 kB), `index-Fmrqy3dC.js` (250 kB), `index-ogNiPKia.css` (1.82 kB) — zero `answerKey`, `solutions`, `createMockWorld`, `a1-airlines`, or `b1-treatments` strings.
+- **Env config (`server/src/index.ts`, `context.ts`, `db.ts`, `app.ts`, `study.ts`)**:
+  - `PORT` (default `3001`, binds `0.0.0.0`).
+  - `DB_PATH` (fallback `TTH_DB_PATH`, default `:memory:`); `openDatabase()` now calls `mkdirSync(dirname(path), { recursive: true })` for non-memory paths.
+  - `ADMIN_TOKEN` (fallback `TTH_ADMIN_TOKEN`).
+  - `STUDY_OPEN` (`1`/`true`/`yes`/`on`): omitted/empty `participant_code` generates `anon-<randomToken(18)>`, stores only SHA-256 hash in SQLite, returns `participant_code` once so the visitor can resume; returning visitors resume by code; unknown non-empty typo codes return `401 invalid_code`; allowlisted invite codes work in both modes; `STUDY_OPEN=false` enforces strict allowlist (`400` empty, `401` unknown).
+  - `WEB_DIST` (default `join(process.cwd(), "web", "dist")`) served same-origin by Express, with startup warning if absent.
+  - `COOKIE_SECURE` (defaults `true` when `NODE_ENV=production`, overridable to `false` for local HTTP Docker).
+- **Root deploy files**: Added `Dockerfile` (`node:24-slim`, fail-closed bundle leak check at build time, healthcheck on `/api/health`), `render.yaml` (single Docker web service, persistent disk at `/var/data`, `DB_PATH=/var/data/tth.sqlite`, `ADMIN_TOKEN` auto-generated, `STUDY_OPEN=false` default), and `.dockerignore`.
+- **Tests (`server/tests/deploy.test.ts`)**: Verified `web/dist` leak scan + same-origin Express serving, `STUDY_OPEN=false` vs `STUDY_OPEN=true` (random code issuance, hash-only DB, resume, typo rejection, allowlist compatibility, declined consent `403`), and `DB_PATH`/`ADMIN_TOKEN`/`STUDY_OPEN` env wiring (incl. nested dir creation).
+- **Commands for root `package.json`**:
+  - `build`: `VITE_API=live vite build --config web/vite.config.ts`
+  - `start`: `tsx server/src/index.ts`
+- **Verification**:
+  - `npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --noUncheckedIndexedAccess --esModuleInterop --skipLibCheck --types node server/src/index.ts` → **exit 0**.
+  - `npx vitest run server --pool=threads` → **exit 0** (`Test Files 2 passed (2)`, `Tests 10 passed (10)`, `8528ms`).
+- Note spotted while scanning `web/dist`: the live UI calls `POST /api/game/sessions` with `{ action: "demo" | "start" | "resume" | "judge_demo", resume_code? }`, whereas `server/src/app.ts` expects `{ mode: "demo" | "coded", game_code? }` (left `web/src` untouched per scope; flag for integration pass).
+- `engine/`, `content/`, `web/src`, and `package.json` untouched. No dependencies installed.

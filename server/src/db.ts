@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 export type Db = DatabaseSync;
@@ -185,6 +187,9 @@ CREATE TABLE IF NOT EXISTS game_progress (
 `;
 
 export function openDatabase(path: string): Db {
+  if (path !== ":memory:") {
+    mkdirSync(dirname(path), { recursive: true });
+  }
   const db = new DatabaseSync(path);
   if (path !== ":memory:") {
     db.exec("PRAGMA journal_mode = WAL;");

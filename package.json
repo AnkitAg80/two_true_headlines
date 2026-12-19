@@ -16,7 +16,9 @@
     "dev:server": "tsx watch server/src/index.ts",
     "dev:web": "vite --config web/vite.config.ts",
     "analyze": "tsx analysis/src/analyze.ts",
-    "sim": "tsx sim/src/run.ts"
+    "sim": "tsx sim/src/run.ts",
+    "build": "vite build --config web/vite.config.ts --mode live",
+    "start": "tsx server/src/index.ts"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

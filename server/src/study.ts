@@ -541,7 +541,7 @@ export function generateOptionsForSession(
 }
 
 export interface EnrollInput {
-  participant_code: string;
+  participant_code?: string;
   consent_version: string;
   consent_accepted: boolean;
 }
@@ -550,6 +550,8 @@ export interface EnrollResult {
   session_id: string;
   condition: Condition;
   form_order: FormOrder;
+  /** Returned once when STUDY_OPEN issues a random anonymous code. */
+  participant_code?: string;
 }
 
 export function enrollOrResume(ctx: AppContext, input: EnrollInput): EnrollResult {
@@ -560,10 +562,15 @@ export function enrollOrResume(ctx: AppContext, input: EnrollInput): EnrollResul
   if (input.consent_version !== manifest.consent_version) {
     throw new HttpError(400, "invalid_consent_version");
   }
-  const codeHash = sha256Hex(input.participant_code);
-  if (!ctx.inviteHashes.has(codeHash)) {
-    throw new HttpError(401, "invalid_code");
+  const rawCode = (input.participant_code ?? "").trim();
+  const isNewAnonymous = rawCode.length === 0;
+  if (isNewAnonymous && !ctx.config.studyOpen) {
+    throw new HttpError(400, "invalid_request", { field: "participant_code" });
   }
+  const issuedCode = isNewAnonymous ? `anon-${randomToken(18)}` : undefined;
+  const effectiveCode = issuedCode ?? rawCode;
+  const codeHash = sha256Hex(effectiveCode);
+  const inAllowlist = !isNewAnonymous && ctx.inviteHashes.has(codeHash);
 
   const db = ctx.db;
   return writeTx(ctx, () => {
@@ -577,6 +584,9 @@ export function enrollOrResume(ctx: AppContext, input: EnrollInput): EnrollResul
       )
       .get(codeHash) as unknown as StudySessionRow | undefined;
     if (existing) {
+      if (!inAllowlist && !ctx.config.studyOpen) {
+        throw new HttpError(401, "invalid_code");
+      }
       // Resume: persist derived terminal transitions, never re-randomise.
       const responses = getResponses(db, existing.id);
       const lastSeq = getLastSeq(db, existing.id);
@@ -587,6 +597,10 @@ export function enrollOrResume(ctx: AppContext, input: EnrollInput): EnrollResul
         condition: existing.condition,
         form_order: existing.form_order,
       };
+    }
+
+    if (!isNewAnonymous && !inAllowlist) {
+      throw new HttpError(401, "invalid_code");
     }
 
     const assigned = allocateSlot(ctx, now);
@@ -623,6 +637,7 @@ export function enrollOrResume(ctx: AppContext, input: EnrollInput): EnrollResul
       session_id: sessionId,
       condition: assigned.condition,
       form_order: assigned.form_order,
+      ...(issuedCode ? { participant_code: issuedCode } : {}),
     };
   });
 }

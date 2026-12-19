@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: two-true-headlines
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: tth-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /var/data/tth.sqlite
+      - key: ADMIN_TOKEN
+        generateValue: true
+      # Set to "true" to enable public anonymous study enrollment (each visitor gets a random resume code).
+      # Leave "false" for invite-allowlist-only enrollment via TTH_INVITE_HASHES.
+      - key: STUDY_OPEN
+        value: "false"
+      # Comma-separated SHA-256 hex hashes of pre-issued invite codes (set in Render dashboard).
+      - key: TTH_INVITE_HASHES
+        sync: false

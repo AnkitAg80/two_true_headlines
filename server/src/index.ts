@@ -19,17 +19,27 @@ const invokedDirectly =
 
 if (invokedDirectly) {
   const port = Number(process.env.PORT ?? 3001);
-  const dbPath = process.env.TTH_DB_PATH ?? ":memory:";
+  const dbPath = process.env.DB_PATH ?? process.env.TTH_DB_PATH ?? ":memory:";
+  const adminToken = process.env.ADMIN_TOKEN ?? process.env.TTH_ADMIN_TOKEN;
+  const studyOpen = /^(1|true|yes|on)$/i.test((process.env.STUDY_OPEN ?? "").trim());
+  const cookieSecure =
+    process.env.COOKIE_SECURE !== undefined
+      ? /^(1|true|yes|on)$/i.test(process.env.COOKIE_SECURE.trim())
+      : process.env.TTH_COOKIE_SECURE === "true" || process.env.NODE_ENV === "production";
   const { app } = createApp({
     dbPath,
-    cookieSecure: process.env.TTH_COOKIE_SECURE === "true",
+    adminToken,
+    studyOpen,
+    cookieSecure,
     logger: {
       info: (m) => console.log(`[server] ${m}`),
       warn: (m) => console.warn(`[server] ${m}`),
       error: (m) => console.error(`[server] ${m}`),
     },
   });
-  app.listen(port, () => {
-    console.log(`[server] Two True Headlines listening on http://localhost:${port}`);
+  app.listen(port, "0.0.0.0", () => {
+    console.log(
+      `[server] Two True Headlines listening on http://0.0.0.0:${port} (db=${dbPath}, study_open=${studyOpen})`,
+    );
   });
 }

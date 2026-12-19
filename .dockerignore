@@ -1,0 +1,16 @@
+.git
+.gitignore
+node_modules
+web/dist
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+.env
+.env.*
+logs
+docs
+sim/results
+analysis/fixtures
+coverage
+*.log
