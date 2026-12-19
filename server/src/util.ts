@@ -113,7 +113,7 @@ export function shuffleWith<T>(items: readonly T[], rng: () => number): T[] {
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
-  readonly details?: Record<string, unknown>;
+  details?: Record<string, unknown>;
   commitOnError = false;
   constructor(status: number, code: string, details?: Record<string, unknown>) {
     super(code);

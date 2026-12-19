@@ -52,3 +52,6 @@ Bundle: `VITE_API=live` build has no mock/catalog/answer text (no limitation pro
 - N3 (note): not done by code review, needs a browser: keyboard-only full run with focus order, 5-minute/3-minute timing, phone viewport, Chrome and Firefox (U1, U2, U5).
 
 Verdict: UI PASS 2 = CONDITIONAL PASS. No blocker for F-E1..F-E7 core rules (commit lock, no keys in live bundle, HYPOTHETICAL, keyboard swaps, no rates in options). Fix D1 to D3 then I re-run the same files; all four defect tests must go green.
+
+### UI pass 2 re-run (commit 7ddc8ab)
+35/35 web tests green, tsc clean. D1/D4: breakdown button disabled when open or locked. D2: polite live region lists counts only, no goal text, rendered for the whole build session so updates are announced. D3: checkbox required; the loosened regex checks the agree input tag as a whole, same strength, fair. FINAL UI VERDICT: PASS (browser checks U1, U2, U5 still open; N1, N2 for integration).

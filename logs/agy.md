@@ -63,3 +63,38 @@ Script: `pass2_content.py` (Python, `fractions.Fraction`, reads `content/cases/*
   - Time-on-task confound: **true** (slower arm: editor; ratio: 36/25 (1.4400))
   ```
 - Exact `engine/` and `content/` untouched. No dependencies installed.
+
+## Backend (`server/`) — PASS 1 (2026-12-19, agy)
+
+### Changes
+- **`server/src/engine.ts`**: Switched to import the real `@tth/engine` workspace package directly (`applyMove`, `awardStars`, `checkGoal`, `HINTS`, `initialState`, `metrics`, `rates`, `renderOptions`, `replay`, `scoreCommit`, `selectHint`, `unlockedLevels`). Adapted `replay()` `undo`/`redo` from `Cells[]` to `State[]` and `selectHint()` IDs to `{ id, text } | null`.
+- **Deleted `server/src/fallback-engine.ts`**.
+- **Completed missing modules**:
+  - `server/src/export.ts` — single SQLite `readTransaction` snapshot producing `export.csv` + `enrollment.csv` + `export.zip`, replaying events and re-scoring every response with `@tth/engine` (throws `500 export_integrity_error` on tampered scores/links/content version/orphan rows).
+  - `server/src/game.ts` — coded game + anonymous demo + `judge_demo` (`L2-1` anonymous-only) handlers, separate SQLite tables vs in-memory `ctx.demo`, first star award preserved via `INSERT OR IGNORE`, Level 5 corrections/stars withheld until all 3 stories complete.
+  - `server/src/app.ts` — Express 5 app with strict Zod `.strict()` schemas, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, same-origin POST enforcement, fixed-window rate limiter, 32 KB limit (`413`), malformed JSON (`400`), HttpOnly cookies, bearer-header-only admin auth (rejects query-string tokens), all study + game routes, optional static `web/dist` serving.
+  - `server/src/index.ts` — barrel exports + Node entrypoint (`PORT` default `3001`, `TTH_DB_PATH` default `:memory:`).
+- **Bug fixes in existing `server/src/`**:
+  - `server/src/study.ts`: removed undefined `manifestPhaseCase(phase, caseId)` call in `buildSteps()`, widened `EventsRequest.actions` to `ParsedAction[]` (includes `move`).
+  - `server/src/types.ts`: added `incomplete_at?: string;` to `NextInfo`.
+  - `server/src/util.ts`: removed `readonly` from `HttpError.details`.
+- **Tests written**: `server/tests/backend.test.ts` covering B1–B9a with real `fetch` against ephemeral `127.0.0.1:0`, real `@tth/engine`, real `content/cases` + `content/manifest.json`, and real `node:sqlite` (`:memory:` + temp disk DB with close/reopen restart checks).
+
+### Test Harness Fixes During Run
+- Wrapped `{ participant_code, ... }` payloads in `{ body: { ... } }` for `Client.req()`.
+- Completed all 4 cores before advancing clock `+48h` once (avoids crossing `study_close_at` with 4×48h=8d advances).
+- Updated B8 early-delayed assertion to match `study.ts` (`409 delayed_locked` while `waiting`; `403 case_not_current` for future case while `active`).
+- Parenthesized B5 SQLite tamper query `AND (case_id = 'a1-airlines' OR case_id = 'b1-treatments')`.
+- Fixed `findShortestSwaps` BFS key to read `s.cells.A[id]!.passes` / `size`.
+- Guarded `close()` in test helper against double-close during `afterEach`.
+
+### Verification Commands & Results
+- `npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --noUncheckedIndexedAccess --esModuleInterop --skipLibCheck --types node server/src/index.ts` → **exit 0** (`TSC_EXIT=0`).
+- `npx vitest run server --pool=threads` → **exit 0** (`Test Files 1 passed (1)`, `Tests 6 passed (6)`, `7884ms`):
+  - `B8 + B1 + B4`: full 10 core + 3 delayed across all 4 `(condition × form_order)` cells, `48h - 1ms` (`waiting`, `409 delayed_locked`) vs exact `48h` unlock, no key leaks, direct engine score parity on all 13 responses/session.
+  - `B3 + B7`: declined consent creates no row (`403`), future practice case refused (`403`), SQLite disk restart preserves assignment/state/options, distinct seeds shuffle within-form order, admin bearer auth rejects missing/wrong/URL tokens, foreign session `403`.
+  - `B4 + B6`: neutral retry on unmet build, malformed JSON (`400`), unknown fields / forged score (`400`), forged server events (`hint_shown`, `move_rejected`, `commit_submit`, `attempt_rejected` → `400`), oversized payload (`413`), cross-origin POST (`403`), idempotent retry vs altered-payload conflict (`409`), `409 case_open_required`.
+  - `B8a + B8b`: `599,999ms` commit succeeds and exact retry survives expiry; `600,000ms` rejects & persists `main_timeout`; disconnected opened `main-coaching` derives `main_timeout` on export without client request; zero-response enrollment `active` before close → `core_incomplete` after close; missing delayed → `delayed_missing`.
+  - `B5`: tampered SQLite score causes `GET /api/export.zip` to fail closed with `500 export_integrity_error`.
+  - `B9 + B9a`: study cookie rejected on game routes (`401`), anonymous `judge_demo` allows `L2-1` only with no stars/DB rows, coded unlocks L1→L5 via real API + BFS solver, star preservation on poor replay, foreign coded run `403`, Level 5 3-story final withholds corrections/stars on stories 1 & 2, survives SQLite close/reopen mid-final, returns all 3 corrections + stars only on story 3, export contains zero game rows.
+- Exact `engine/`, `content/`, `docs/`, `analysis/`, and root config untouched. No dependencies installed. No git commands run.

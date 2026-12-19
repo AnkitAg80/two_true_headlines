@@ -713,8 +713,33 @@ export interface CaseViewModel {
   options: PublicOptions;
   can_edit: boolean;
   hints_enabled: false;
+  breakdown_opened?: boolean;
   main_deadline_at?: string;
   worked_example?: WorkedExamplePayload;
+}
+
+function overallOnlyCells(cells: Cells): Cells {
+  const sum = (row: Cells["A"]): { passes: number; size: number } => {
+    let passes = 0;
+    let size = 0;
+    for (const c of Object.values(row)) {
+      passes += c.passes;
+      size += c.size;
+    }
+    return { passes, size };
+  };
+  return {
+    A: { overall: sum(cells.A) },
+    B: { overall: sum(cells.B) },
+  };
+}
+
+function redactGroupRows(state: State): State {
+  return {
+    programs: [...state.programs],
+    levels: state.levels.map((l) => ({ ...l })),
+    cells: overallOnlyCells(state.cells),
+  };
 }
 
 export function getCurrentCaseView(
@@ -755,7 +780,13 @@ export function getCurrentCaseView(
     throw new HttpError(409, "case_open_required");
   }
   const replay = ctx.engine.replay(kase, session.condition, engineEventsFromRows(rows));
-  const state = replay.state;
+  const breakdownOpened = rows.some((r) => r.type === "breakdown_open");
+  const hideTestGroupRows = kase.kind === "test" && !breakdownOpened;
+  const publicCase = buildPublicCase(kase);
+  if (hideTestGroupRows && publicCase.table) {
+    publicCase.table = overallOnlyCells(publicCase.table);
+  }
+  const state = hideTestGroupRows ? redactGroupRows(replay.state) : replay.state;
   const options = getPublicOptions(ctx, sessionId, caseId);
   const view: CaseViewModel = {
     phase: step.phase,
@@ -763,7 +794,7 @@ export function getCurrentCaseView(
     case_id: caseId,
     last_seq: lastSeq,
     arm: session.condition,
-    public: buildPublicCase(kase),
+    public: publicCase,
     state,
     options,
     can_edit:
@@ -773,6 +804,9 @@ export function getCurrentCaseView(
       step.is_main,
     hints_enabled: false,
   };
+  if (kase.kind === "test") {
+    view.breakdown_opened = breakdownOpened;
+  }
   if (step.is_main && derived.mainDeadlineAt !== undefined) {
     view.main_deadline_at = iso(derived.mainDeadlineAt);
   }
@@ -960,15 +994,34 @@ export function processEvents(
       }
       throw err;
     }
+
+    // N2: After a reload, refuse re-filing an already-accepted response with a new
+    // request_id and return the current next step so the UI can resync cleanly.
+    const alreadyAccepted = responses.some(
+      (r) => r.phase === req.phase && r.case_id === req.case_id,
+    );
+    if (alreadyAccepted) {
+      throw new HttpError(409, "already_accepted", {
+        next: nextInfoFromDerived(session, derived),
+        last_seq: lastSeq,
+      });
+    }
+
     if (derived.status !== "active") throw terminalConflict(derived);
 
     const step = derived.step;
     if (!step) throw new HttpError(409, "session_not_active");
     if (step.phase !== req.phase) {
-      throw new HttpError(409, "wrong_phase", { current_phase: step.phase });
+      throw new HttpError(409, "wrong_phase", {
+        current_phase: step.phase,
+        next: nextInfoFromDerived(session, derived),
+      });
     }
     if (step.case_id !== req.case_id) {
-      throw new HttpError(409, "wrong_case", { current_case_id: step.case_id });
+      throw new HttpError(409, "wrong_case", {
+        current_case_id: step.case_id,
+        next: nextInfoFromDerived(session, derived),
+      });
     }
     if (req.expected_seq !== lastSeq) {
       throw new HttpError(409, "stale_sequence", { last_seq: lastSeq });
@@ -1122,11 +1175,15 @@ export function processEvents(
       throw new HttpError(400, "invalid_action");
     }
 
+    const hideTestGroupRows = kase.kind === "test" && !breakdownOpened;
     const receipt: Record<string, unknown> = {
       last_seq: seq,
-      state,
+      state: hideTestGroupRows ? redactGroupRows(state) : state,
       results,
     };
+    if (kase.kind === "test") {
+      receipt.breakdown_opened = breakdownOpened;
+    }
     if (session.main_deadline_at !== null) {
       receipt.main_deadline_at = iso(session.main_deadline_at);
     }
@@ -1239,15 +1296,34 @@ export function processResponse(
       }
       throw err;
     }
+
+    // N2: After a reload, refuse re-filing an already-accepted response with a new
+    // request_id and return the current next step so the UI can resync cleanly.
+    const alreadyAccepted = responses.some(
+      (r) => r.phase === req.phase && r.case_id === req.case_id,
+    );
+    if (alreadyAccepted) {
+      throw new HttpError(409, "already_accepted", {
+        next: nextInfoFromDerived(session, derived),
+        last_seq: lastSeq,
+      });
+    }
+
     if (derived.status !== "active") throw terminalConflict(derived);
 
     const step = derived.step;
     if (!step) throw new HttpError(409, "session_not_active");
     if (step.phase !== req.phase) {
-      throw new HttpError(409, "wrong_phase", { current_phase: step.phase });
+      throw new HttpError(409, "wrong_phase", {
+        current_phase: step.phase,
+        next: nextInfoFromDerived(session, derived),
+      });
     }
     if (step.case_id !== req.case_id) {
-      throw new HttpError(409, "wrong_case", { current_case_id: step.case_id });
+      throw new HttpError(409, "wrong_case", {
+        current_case_id: step.case_id,
+        next: nextInfoFromDerived(session, derived),
+      });
     }
     if (req.expected_seq !== lastSeq) {
       throw new HttpError(409, "stale_sequence", { last_seq: lastSeq });

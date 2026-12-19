@@ -593,11 +593,17 @@ function handleEventsOnStore(
     if (prev.digest !== digest) throw new HttpError(409, "request_id_conflict");
     return JSON.parse(prev.receipt_json) as Record<string, unknown>;
   }
-  if (store.run.status !== "active") throw new HttpError(409, "run_completed");
-
   const puzzle = findPuzzle(ctx, store.run.puzzle_id)!;
   const acceptedIds = new Set(store.responses.map((r) => r.case_id));
   const currentCaseId = puzzle.case_ids.find((id) => !acceptedIds.has(id));
+  if (acceptedIds.has(req.case_id)) {
+    throw new HttpError(409, "already_accepted", {
+      status: store.run.status,
+      next_case_id: currentCaseId ?? null,
+      last_seq: store.run.last_seq,
+    });
+  }
+  if (store.run.status !== "active") throw new HttpError(409, "run_completed");
   if (!currentCaseId || currentCaseId !== req.case_id) throw new HttpError(409, "wrong_case");
   if (req.expected_seq !== store.run.last_seq) {
     throw new HttpError(409, "stale_sequence", { last_seq: store.run.last_seq });
@@ -743,11 +749,17 @@ function handleResponseOnStore(
     if (prev.digest !== digest) throw new HttpError(409, "request_id_conflict");
     return JSON.parse(prev.receipt_json) as Record<string, unknown>;
   }
-  if (store.run.status !== "active") throw new HttpError(409, "run_completed");
-
   const puzzle = findPuzzle(ctx, store.run.puzzle_id)!;
   const acceptedIds = new Set(store.responses.map((r) => r.case_id));
   const currentCaseId = puzzle.case_ids.find((id) => !acceptedIds.has(id));
+  if (acceptedIds.has(req.case_id)) {
+    throw new HttpError(409, "already_accepted", {
+      status: store.run.status,
+      next_case_id: currentCaseId ?? null,
+      last_seq: store.run.last_seq,
+    });
+  }
+  if (store.run.status !== "active") throw new HttpError(409, "run_completed");
   if (!currentCaseId || currentCaseId !== req.case_id) throw new HttpError(409, "wrong_case");
   if (req.expected_seq !== store.run.last_seq) {
     throw new HttpError(409, "stale_sequence", { last_seq: store.run.last_seq });

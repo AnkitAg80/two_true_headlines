@@ -325,6 +325,7 @@ export interface NextInfo {
   main_deadline_at?: string;
   reason?: "main_timeout" | "core_incomplete" | "delayed_missing";
   at?: string;
+  incomplete_at?: string;
   return_url?: string;
 }
 
