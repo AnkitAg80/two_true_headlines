@@ -176,7 +176,7 @@ describe("F-07, F-08, F-10, F-12, F-13, F-14", () => {
       { level_id: "L1", name: "Spot it", puzzles: [{ puzzle_id: "L1-1", title: "Hospitals", locked: false, complete: false, stars: null, active: false }] },
       { level_id: "5", name: "Front page", puzzles: [{ puzzle_id: "L5", title: "Tech Consumer Weekly", locked: true, complete: false, stars: null, active: false }] },
     ] };
-    const html = renderToStaticMarkup(createElement(MapView, { map, onOpen: noop, onExit: noop }));
+    const html = renderToStaticMarkup(createElement(MapView, { map, onOpen: noop }));
     expect(html).toContain("Level 1: Spot it");
     expect(html).not.toMatch(/Level L1/);
     expect(html).toContain("Level 5: Front page");

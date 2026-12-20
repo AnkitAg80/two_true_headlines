@@ -474,7 +474,9 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
 
   return (
     <Shell page={page} onHome={goHome} puzzle={stage.page === "game-play" ? puzzleById(stage.run.puzzle_id) : null} stars={desk?.stars}>
-      {opening && <div className="press-loading" role="status">Preparing your story…</div>}
+      {opening && <div className="press-loading" role="status">Preparing your story…
+        <span className="skel" aria-hidden="true"><i /><i /><i /><i /></span>
+      </div>}
       {fault ? <p role="alert">{fault}</p> : null}
       {stage.page === "home" ? (
         <Home
@@ -550,7 +552,6 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
           {stage.warning ? <p role="status">{stage.warning}</p> : null}
           <MapScreen
             map={stage.map}
-            onExit={() => setStage({ page: "home" })}
             onOpen={(puzzleId) => {
               void openRun(stage.session, puzzleId, false).catch((error: unknown) => setFault(faultText(error)));
             }}

@@ -41,11 +41,9 @@ export function puzzleTitle(id: string, serverTitle: string): string {
 export function MapView({
   map,
   onOpen,
-  onExit,
 }: {
   map: MapData;
   onOpen: (puzzleId: string, mode: "play" | "replay") => void;
-  onExit: () => void;
 }) {
   const puzzles = map.levels.flatMap(level => level.puzzles);
   const completed = puzzles.filter(puzzle => puzzle.complete).length;
@@ -56,10 +54,7 @@ export function MapView({
   const ordered = current ? [current, ...map.levels.filter(level => level !== current)] : map.levels;
   return (
     <div className="levels newsroom">
-      <div className="row">
-        <p className="kicker">Level map</p>
-        <button type="button" onClick={onExit}>← Back</button>
-      </div>
+      <p className="kicker">Level map</p>
       <header className="board-head">
         <h2>{completed === puzzles.length ? "Edition complete!" : "Choose a puzzle"}</h2>
         <div className="board-progress">

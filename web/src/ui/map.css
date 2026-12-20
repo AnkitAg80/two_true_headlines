@@ -88,7 +88,14 @@
   .assignments button { padding: 7px 9px; font-size: .88rem }
 }
 @media (max-width: 760px) {
-  .folders { grid-template-columns: minmax(0,1fr); gap: 20px }
+  /* Swipe through levels; each card snaps into place */
+  .folders {
+    display: flex; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin-inline: calc(50% - 50vw); padding: 4px calc(50vw - 50%) 16px;
+    scroll-padding-inline: calc(50vw - 50%);
+  }
+  .folder { flex: 0 0 88%; scroll-snap-align: start }
   .board-progress { width: 100% }
 }
 @media (max-width: 460px) {
