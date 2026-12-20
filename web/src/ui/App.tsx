@@ -270,6 +270,8 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
             ...latest.desk,
             busy: false,
             cells: result.state,
+            status: null,
+            goalRevealed: false,
             seq: result.last_seq,
             view: { ...latest.desk.view, table: result.state, last_seq: result.last_seq },
             deadline: result.main_deadline_at ?? latest.desk.deadline,
@@ -554,7 +556,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
             }}
             onSelect={onSelect}
             onClear={() => {
-              patch((latest) => (hasDesk(latest) ? { ...latest, desk: { ...latest.desk, selection: { kind: "idle" } } } : latest));
+              patch((latest) => (hasDesk(latest) ? { ...latest, desk: { ...latest.desk, selection: { kind: "idle" }, error: null } } : latest));
             }}
             onUndo={() => { void sendEvent([{ type: "undo" }]); }}
             onRedo={() => { void sendEvent([{ type: "redo" }]); }}
@@ -569,6 +571,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
             correction={desk.correction}
             corrections={desk.corrections}
             stars={desk.stars}
+            game={page === "game-play" || page === "judge-play" || (stage.page === "study" && stage.next.phase === "practice")}
             showStars={showsStars(page)}
           />
           {!desk.locked && (stage.page === "game-play" || stage.page === "judge-play") ? (
@@ -583,7 +586,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
             </button>
           ) : null}
           {desk.locked ? (
-            <button type="button" onClick={() => { void continueOn(); }}>
+            <button className="primary continue" type="button" onClick={() => { void continueOn(); }}>
               {stage.page === "judge-play" && !desk.nextCaseId
                 ? "Leave the preview"
                 : desk.nextCaseId

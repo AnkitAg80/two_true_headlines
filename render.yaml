@@ -19,7 +19,7 @@ services:
       # Set to "true" to enable public anonymous study enrollment (each visitor gets a random resume code).
       # Leave "false" for invite-allowlist-only enrollment via TTH_INVITE_HASHES.
       - key: STUDY_OPEN
-        value: "false"
+        value: "true"
       # Comma-separated SHA-256 hex hashes of pre-issued invite codes (set in Render dashboard).
       - key: TTH_INVITE_HASHES
         sync: false

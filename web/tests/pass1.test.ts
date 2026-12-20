@@ -691,8 +691,9 @@ describe("copy and screens", () => {
     }));
     expect(home).toContain("HYPOTHETICAL");
     expect(home).toContain("Play with a code");
-    expect(home).toContain("Play on this browser");
-    expect(home).toContain("Try the main puzzle");
+    expect(home).toMatch(/<button[^>]*class="primary"[^>]*>Start Learning/);
+    expect(home).toContain("Quick Demo");
+    expect(home.indexOf("Start Learning")).toBeLessThan(home.indexOf("Quick Demo"));
     expect(home).toContain("Join the study");
     expect(home).toContain("disabled");
     const app = renderToStaticMarkup(createElement(App, { client: null }));

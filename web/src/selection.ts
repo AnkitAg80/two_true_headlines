@@ -30,21 +30,21 @@ export function selectSeat(selection: Selection, seat: Seat): SelectionResult {
     return {
       selection,
       move: null,
-      error: "Select a pass first, then a failure in another group of the same program.",
+      error: "Start with a filled symbol. Then choose an empty symbol in a different row of the same column.",
     };
   }
   if (selection.program !== seat.program) {
     return {
       selection,
       move: null,
-      error: "Stay inside the same program. A pass and a failure have to belong to one column.",
+      error: "Stay in the same column. Choose the outlined button in another row.",
     };
   }
   if (selection.levelId === seat.levelId) {
     return {
       selection,
       move: null,
-      error: "Choose a failure in a different group. Totals inside a group cannot create a new pass.",
+      error: "Choose the outlined button in a different row.",
     };
   }
   return {

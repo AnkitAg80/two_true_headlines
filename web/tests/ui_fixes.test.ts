@@ -1,8 +1,11 @@
-﻿// UI fixes from sim/results/personas.md (kiro, builder): F-01, F-03, F-04, F-05, F-07, F-08, F-10, F-12, F-13, F-14.
+// UI fixes from sim/results/personas.md (kiro, builder): F-01, F-03, F-04, F-05, F-07, F-08, F-10, F-12, F-13, F-14.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { countLabel, plural, sameCells } from "../src/fraction";
+import { allPrivateCases } from "../src/mock/catalog";
+import { headlineLabel, LIMITATIONS } from "../src/options";
+import { gameQuestions } from "../src/ui/gameQuestions";
 import { createMockWorld } from "../src/mock/world";
 import { PUZZLES } from "../src/unlock";
 import type { Cells, Correction, PublicCaseView } from "../src/types";
@@ -117,6 +120,17 @@ describe("F-05 correction view", () => {
     expect(html).toContain("Filed counts");
     expect(html).not.toContain("Starting counts");
   });
+  it("keeps the filed groups for earlier stories when only the last story has row labels", () => {
+    const earlier = { A: { cold: { passes: 2, size: 5 } }, B: { cold: { passes: 3, size: 5 } } };
+    const html = renderToStaticMarkup(createElement(CorrectionView, {
+      items: [{ ...item(earlier, ""), case_id: "first", original: earlier }, item(original, "")],
+      levelsFor: id => id === "first" ? [] : levels(),
+    }));
+    expect(html).toContain("cold</th>");
+    expect(html).toContain("2/5 (40.0%)");
+    expect(html).toContain("Weak</th>");
+    expect(html).not.toContain("—");
+  });
   it("a changed table renders both, and a blank explanation renders no empty paragraph", () => {
     const changed: Cells = { ...reordered, A: { x: { passes: 8, size: 10 }, y: { passes: 25, size: 40 } } };
     const html = renderToStaticMarkup(createElement(CorrectionView, { items: [item(changed, "   ")], levelsFor: levels }));
@@ -146,15 +160,18 @@ describe("F-07, F-08, F-10, F-12, F-13, F-14", () => {
     const world = createMockWorld();
     await world.client.createGameSession({ action: "demo" });
     const run = await world.client.startRun({ puzzle_id: "L2-1", request_id: "h1" });
-    const html = renderToStaticMarkup(createElement(Desk, deskProps({ ...run.case, hintsEnabled: true })));
+    const html = renderToStaticMarkup(createElement(Desk, { ...deskProps({ ...run.case, hintsEnabled: true }), showStars: true }));
     expect(html).toContain("Show a hint");
     expect(html).not.toContain("Ask a question");
     expect(html).toContain("skips the On your own star");
+    const preview = renderToStaticMarkup(createElement(Desk, deskProps({ ...run.case, hintsEnabled: true })));
+    expect(preview).toContain("Show a hint");
+    expect(preview).not.toContain("On your own star");
     expect(renderToStaticMarkup(createElement(Desk, deskProps({ ...run.case, hintsEnabled: false })))).not.toContain("Show a hint");
   });
   it("F-13 map headings and the multi-story final puzzle title", () => {
     expect(puzzleTitle("L5", "Tech Consumer Weekly")).toBe("Final test: 3 new stories, no hints");
-    expect(puzzleTitle("L1-1", "Hospitals")).toBe("Which hospital is safer?");
+    expect(puzzleTitle("L1-1", "Hospitals")).toBe("Which hospital had a higher survival rate?");
     const map = { content_version: "v", progress_source: "server" as const, levels: [
       { level_id: "L1", name: "Spot it", puzzles: [{ puzzle_id: "L1-1", title: "Hospitals", locked: false, complete: false, stars: null, active: false }] },
       { level_id: "5", name: "Front page", puzzles: [{ puzzle_id: "L5", title: "Tech Consumer Weekly", locked: true, complete: false, stars: null, active: false }] },
@@ -173,4 +190,61 @@ describe("F-07, F-08, F-10, F-12, F-13, F-14", () => {
     expect(renderToStaticMarkup(createElement(DemoIntro, { onBegin: noop, onBack: noop }))).toContain(">Back<");
     expect(consent(false)).toContain(">Back<");
   });
+});
+
+it("explains the hospital comparison and row in Level 1 without changing study wording", async () => {
+  const world = createMockWorld();
+  await world.client.createGameSession({ action: "demo" });
+  const run = await world.client.startRun({ puzzle_id: "L1-1", request_id: "simple" });
+  const props = deskProps(run.case);
+  const game = renderToStaticMarkup(createElement(Desk, { ...props, game: true }));
+  expect(game).toContain("All patients together");
+  expect(game).toContain("Mild patients separately from severe patients");
+  expect(game).toContain("number after the slash");
+  expect(game).not.toContain("Which row are you citing?");
+  expect(game).not.toContain("pooled result");
+  const study = renderToStaticMarkup(createElement(Desk, { ...props, game: false }));
+  expect(study).toContain(run.case.commit.question);
+  expect(study).not.toContain("number after the slash");
+});
+
+describe("learner wording across the whole catalog", () => {
+  it("covers every public story and keeps private stories out of the game bundle", () => {
+    expect(Object.keys(gameQuestions).sort()).toEqual(PUZZLES.flatMap(p => p.case_ids).sort());
+    expect(allPrivateCases()).toHaveLength(24);
+  });
+
+  for (const c of allPrivateCases()) {
+    it(`renders all four choices for ${c.id} without disclosing a result`, () => {
+      const view: PublicCaseView = {
+        id: c.id, kind: c.kind, hypothetical: true,
+        story: { outlet: c.outlet, draftHeadline: c.draftHeadline, context: c.context },
+        programs: { A: c.programA, B: c.programB }, levels: c.levels, table: c.start,
+        start: c.start, controlEnd: null, objective: c.objective,
+        commit: {
+          question: c.question, metric: c.metric, metricKind: c.metricKind, claimToEvaluate: c.claim,
+          rows: [...c.levels, { id: "overall", label: "Combined" }],
+          headlineOptions: ([3, 1, 2, 0] as const).map(i => ({ token: "h"+i, label: headlineLabel(i, c.metric) })),
+          evidenceOptions: LIMITATIONS.map((label, i) => ({ token: "e"+i, label })).reverse(),
+        },
+        last_seq: 0, interactive: c.kind === "build", hintsEnabled: false, breakdownStartsClosed: c.kind !== "build",
+      };
+      const html = renderToStaticMarkup(createElement(Desk, { ...deskProps(view), game: c.kind !== "test" }));
+      expect(html).not.toMatch(/Which row are you citing|Which consideration|pooled result|data-correction|data-goal-revealed="yes"|\? Cite /);
+      expect(html).toContain('class="question"');
+      expect(html).toContain('id="row"');
+      for (const [name, count] of Object.entries({ comparison: 2, row: c.levels.length + 1, headline: 4, limitation: 4 })) {
+        const labels = [...html.matchAll(/<label>(.*?)<\/label>/g)]
+          .filter(m => m[1]!.includes('name="' + name + '"'))
+          .map(m => m[1]!.replace(/<[^>]*>/g, "").trim());
+        expect(new Set(labels).size).toBe(count);
+        expect(labels.join(" ")).not.toMatch(/[0-9%]/);
+      }
+      if (view.kind === "build") {
+        expect(html).toContain("Ties don’t count");
+        expect(html).toContain(gameQuestions[c.id]!.nouns.pass);
+        expect(html).toContain(gameQuestions[c.id]!.nouns.fail);
+      } else expect(html).toContain('data-groups="closed"');
+    });
+  }
 });

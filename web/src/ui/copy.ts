@@ -14,10 +14,10 @@ export const DEMO_WARNING = "Unfinished anonymous puzzles live only in this brow
 export const JUDGE_NOTE = "Preview of the main puzzle. No account, no stars, and no saved progress. An expired session drops unfinished work.";
 
 export const WORKED_STEPS = [
-  "Read the starting table. The combined totals are locked.",
-  "Read a finished table for the same locked totals.",
-  "File a headline for the finished table.",
+  "Look at each group’s percentages and the Combined row. Choose Step 2 to see the same students arranged differently.",
+  "Compare the new percentages with Step 1. The Combined row hasn’t changed. Choose Step 3 when you’re ready.",
+  "Use this finished table to answer the questions and submit your headline.",
 ] as const;
 
 export const EDITOR_HELP =
-  "How to play: each mark is one student; a filled mark passed, an empty one failed. Click a passed student in one group, then a failed student in the other group of the SAME centre, and they swap groups. Each centre's total passes never change, only which group they sit in. Your goal: make A beat B inside every group while B still wins overall.";
+  "Pick a pass, then a fail in another row of the same column. Each swap moves one of each. The marks show proportions.";

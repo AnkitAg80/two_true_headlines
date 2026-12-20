@@ -142,7 +142,12 @@ describe("F-E2/F-E7 keyboard", () => {
     const html = deskHtml(run.case);
     expect(html).not.toMatch(/tabindex="-/i);
     expect(html).not.toMatch(/<(div|span|p|td|li)[^>]*onclick/i);
-    const buttons = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+    // Compact count buttons carry the full action and group in their accessible name.
+    const buttons = [...html.matchAll(/<button([^>]*?)aria-label="(Select a [^"]+)"([^>]*)>([^<]+)<\/button>/g)].map((m) => {
+      expect(m[1]! + m[3]!).not.toMatch(/disabled/);
+      expect(m[4]).toMatch(/[■◆□◇] \d+ (pass|fail)/);
+      return m[2]!;
+    });
     const passes = buttons.filter((t) => t.startsWith("Select a pass"));
     const fails = buttons.filter((t) => t.startsWith("Select a failure"));
     expect(passes.length).toBe(6);

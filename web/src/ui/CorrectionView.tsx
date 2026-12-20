@@ -1,4 +1,4 @@
-﻿import { displayPercent, overall, sameCells } from "../fraction";
+import { displayPercent, overall, sameCells } from "../fraction";
 import type { Cells, Correction, ProgramId } from "../types";
 
 function TableBlock({ caption, table, levels }: { caption: string; table: Cells; levels: { id: string; label: string }[] }) {
@@ -48,22 +48,37 @@ export function CorrectionView({
 }) {
   return (
     <div data-correction="yes" className="stack">
-      <h2>After filing</h2>
-      {items.map((item) => {
+      <h2>Check your reasoning</h2>
+      {items.map((item, index) => {
         const same = sameCells(item.original, item.submitted);
+        // Earlier stories in a multi-story filing can use different rows.
+        const labels = levelsFor(item.case_id);
+        const rows = Object.keys(item.submitted.A).map(id =>
+          labels.find(level => level.id === id) ?? { id, label: id.replace(/[-_]/g, " ") }
+        );
         return (
-          <article key={item.case_id}>
-            {same ? <TableBlock caption="Filed counts" table={item.submitted} levels={levelsFor(item.case_id)} /> : (
-              <>
-                <TableBlock caption="Starting counts" table={item.original} levels={levelsFor(item.case_id)} />
-                <TableBlock caption="Filed counts" table={item.submitted} levels={levelsFor(item.case_id)} />
-              </>
-            )}
-            <h3>Two headlines that fit</h3>
+          <article className="stack" key={item.case_id}>
+            {items.length > 1 && <h3>Story {index + 1}</h3>}
+            <div className="tables">
+              {same ? <TableBlock caption="Filed counts" table={item.submitted} levels={rows} /> : (
+                <>
+                  <TableBlock caption="Starting counts" table={item.original} levels={rows} />
+                  <TableBlock caption="Filed counts" table={item.submitted} levels={rows} />
+                </>
+              )}
+            </div>
+            <h3>What the table shows</h3>
             <ul>
               {item.headlines.map((line) => <li key={line}>{line}</li>)}
             </ul>
-            {item.explanation.trim() ? <p>{item.explanation}</p> : null}
+            {item.explanation.trim() ? <p>{item.explanation
+              .replaceAll("acuity groups", "levels of illness")
+              .replaceAll("entry bands", "starting skill groups")
+              .replaceAll("risk tiers", "risk groups")
+              .replaceAll("mild tier", "mild group")
+              .replaceAll("severe tier", "severe group")
+              .replaceAll("the pooled result", "the overall result")
+              .replaceAll("shifting passes", "swapping results")}</p> : null}
           </article>
         );
       })}
