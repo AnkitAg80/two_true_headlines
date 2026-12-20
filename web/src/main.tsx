@@ -5,6 +5,7 @@ import type { ApiClient } from "./types";
 import { Shell } from "./ui/Shell";
 import { App } from "./ui/App";
 import "./ui/styles.css";
+import "./ui/press.css";
 
 function Root() {
   const [client, setClient] = useState<ApiClient | null>(null);

@@ -9,7 +9,7 @@ export const CONSENT_PARAGRAPHS = [
 
 export const RETURN_TEXT = "The delayed form opens 48 hours after you finish. Return to this same link and enter the same invitation code. Set aside about 8 minutes. The code is not put in the link.";
 
-export const DEMO_WARNING = "Unfinished anonymous puzzles live only in this browser session. If the session expires, or storage is cleared, unfinished work is lost. Completed puzzles stay on this browser. This demo does not create a study record.";
+export const DEMO_WARNING = "last only for this session. If it expires or you clear browser storage, you lose that work.";
 
 export const JUDGE_NOTE = "Preview of the main puzzle. No account, no stars, and no saved progress. An expired session drops unfinished work.";
 

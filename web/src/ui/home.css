@@ -1,0 +1,108 @@
+.wire { --gold: #ffd05a; --spring: cubic-bezier(.18,1.35,.35,1); --speed: cubic-bezier(.2,.8,.2,1) }
+.wire-progress { position: fixed; inset: calc(var(--mast-height) - 2px) 0 auto; height: 2px; z-index: 23; background: var(--action); transform-origin: left; transform: scaleX(var(--read,0)); pointer-events: none }
+.wire-story { display: grid; grid-template-columns: 46% 50%; gap: 0 4%; position: relative }
+.wire-step { grid-column: 1; min-height: clamp(480px,70svh,720px); align-content: center; padding: 40px 0; transition: opacity .42s var(--speed), transform .5s var(--speed) }
+.wire-step:not(.wire-opening,.in-print) { opacity: .5; transform: translateY(16px) }
+.wire-step>*+* { margin-top: 20px }
+.wire-step h2 { font-size: clamp(3rem,5.7vw,5rem); line-height: 1; letter-spacing: -.052em; text-wrap: balance }
+.wire-opening h2 { font-size: clamp(3.6rem,7vw,6.3rem); line-height: .99 }
+.wire-opening h2>* { animation: wire-entry .65s var(--speed) backwards; display: table }
+.wire-opening h2 span:nth-child(2) { animation-delay: .09s }
+.wire-step em { display: table; color: var(--red); position: relative; z-index: 0; animation-delay: .18s }
+.wire-step em:before { content: ""; position: absolute; inset: 68% -3% 0; background: var(--gold); z-index: -1; transform: rotate(-2deg) skew(-13deg) }
+.wire-scroll { display:flex; align-items:center; gap: 8px; font: bold .78rem monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--red) }
+.wire-scroll svg { transform: rotate(90deg) }
+.wire-step p:not(.wire-tag,.wire-scroll) { font-size: clamp(1.04rem,1.45vw,1.25rem); max-width: 38ch; text-wrap: pretty }
+.wire-tag { display: table; font: bold .81rem/1.25 "Courier New", monospace; letter-spacing: .085em; text-transform: uppercase; background: var(--ink); color: white; padding: 6px 12px; transform: rotate(-2deg) }
+.wire-step .row { gap: 16px; align-items: stretch; margin-top: 26px }
+.wire-step button:not(.wire-code),.wire-editions button,.wire-switch button { border: 3px solid var(--ink); border-radius: 6px; box-shadow: 4px 4px var(--ink); font-weight: 800 }
+.wire-step button.primary { font-size: 1.35rem; min-width: min(100%,180px); gap: 22px; padding-block: 12px }
+.wire-step button.primary svg { width: 26px; height: 26px }
+.wire-step .wire-code { background: none; border: none; margin-top: 12px; box-shadow: none; font-size: .95rem; text-decoration: underline; text-underline-offset: 4px; padding-inline: 0 }
+@keyframes wire-entry { from { transform: translateY(28px); opacity: 0; clip-path: inset(0 0 95% 0) } to { clip-path: inset(-30%) } }
+.wire-print { grid-column: 2; grid-row: 1/5; align-self: start; position: sticky; top: max(84px, 50svh - 280px); padding: 34px 0 52px; isolation: isolate; perspective: 1000px }
+.wire-print:before { content: ""; position: absolute; inset: 9% 4% 4%; border-radius: 55%; background: radial-gradient(#1b2a4e66 1.3px,transparent 1.7px) 0 0 / 7px 7px, var(--gold); transform: rotate(-6deg); z-index: -1 }
+.wire-machine { position: relative; margin: auto; width: min(95%,550px); transform: rotate(3deg) var(--tilt,rotateY(0)); transition: transform .32s var(--speed); isolation: isolate }
+.wire-roller { width: 100%; display: block; filter: drop-shadow(5px 6px var(--ink)) }
+.wire-gear { transform: rotate(calc(320deg * var(--feed,0))); transition: transform .24s var(--speed) }
+.wire-sheet { container-type: inline-size; background: var(--sheet); width: 80%; margin: -8% auto 0; position: relative; border: 3px solid var(--ink); padding: 4%; box-shadow: 0 12px 12px #1b2a4e38 inset, 5px 5px var(--ink), 12px 12px var(--sheet), 14px 14px var(--ink), 20px 24px 30px #1b2a4e45 }
+.wire-sheet:after { content:""; position:absolute; inset:0; background: radial-gradient(circle at var(--light,50% 50%), #ffca542c, transparent 42%); pointer-events: none; opacity: 0; transition: opacity .25s ease }
+.wire-machine:hover .wire-sheet:after { opacity: 1 }
+.wire-folio { display: flex; justify-content: space-between; align-items: center; font: bold 7.3cqw/1.3 Georgia,serif; letter-spacing: -.05em; border-block: 4px double var(--ink) }
+.wire-folio small { font: bold 2.8cqw/1 monospace; letter-spacing: 0 }
+.wire-sheet .engraving { display: block; width: 100%; margin-top: 2% }
+.wire-sheet h3 { text-transform: uppercase; font: normal 7.6cqw/1.15 Impact,"Arial Narrow",sans-serif; word-spacing: .09em; margin-top: 2%; text-align: center; white-space: nowrap; letter-spacing: .01em; overflow: hidden }
+.wire-sheet h3+p { font: bold max(.69rem,3cqw)/1.4 monospace; text-align: center; text-transform: uppercase; letter-spacing: .12em }
+.wire-chart { position: relative; margin: 3% 0 4%; font-size: clamp(.8rem,4.2cqw,1.1rem); min-height: 5.3em }
+.wire-group { width: 48%; transition: transform .35s var(--speed), opacity .3s ease }
+.wire-group+div { position: absolute; top: 0; right: 0 }
+.wire-group>strong { display: block; font-size: .86em; text-align: center; white-space: nowrap }
+.wire-bar { display: flex; gap: 4%; align-items: center; font-weight: 800; margin-top: .35em }
+.wire-bar+.wire-bar { color: var(--red) }
+.wire-bar b { margin-left: auto; min-width: 3.5ch; text-align: right }
+.wire-track { flex: 1; height: .85em; background: #e7e1d3; box-shadow: inset 0 1px 3px #1b2a4e50 }
+.wire-track i { display: block; height: 100%; background: radial-gradient(#ffffff60 .7px,transparent 1px) 0 0 / 4px 4px,currentColor; transform-origin: left; transition: transform .38s var(--spring) }
+.wire-group:first-child:has(+ [aria-hidden=true]) { width: 100% }
+.wire-group:first-child:has(+ [aria-hidden=true]) .wire-track { transform-origin: left; transform: scaleX(calc(1 - .3 * var(--feed,0))) }
+.wire-group[aria-hidden=true] { opacity: 0; transform: translateX(-36%) scaleX(.5); pointer-events: none }
+.wire-group[aria-hidden=false]+.wire-group[aria-hidden=false] { transform: translateX(calc((1 - var(--feed,1)) * 5%)) }
+.wire-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.wire-switch button { padding: 5px; font-size: max(.86rem,4cqw); border-width: 2px; box-shadow: 2px 2px var(--ink) }
+.wire-switch button[aria-pressed=true] { color: var(--ink); background: var(--gold) }
+.wire-switch button[aria-pressed=true]:hover:enabled { color: var(--ink); background: #ffde83 }
+.wire-editions { margin-top: 40px; border-top: 4px double; padding-top: 30px }
+.wire-editions h2 { font-size: clamp(2.25rem,5vw,4rem) }
+.wire-editions>div { display: grid; grid-template-columns: repeat(6,1fr); gap: 18px; margin-block: 24px }
+.wire-editions article { grid-column: span 2; background: var(--sheet); padding: 22px; border: 3px solid; border-radius: 8px; box-shadow: 6px 6px; transition: transform .23s var(--spring); position: relative; isolation: isolate }
+.wire-editions article:nth-child(-n+2) { grid-column: span 3 }
+.wire-editions article.open { background: var(--gold) }
+.wire-editions article:hover { transform: translateY(-5px) rotate(-1deg) }
+.wire-editions article span { float: right; font: 900 clamp(2.25rem,5vw,4.5rem)/1 Impact,sans-serif; color: transparent; -webkit-text-stroke: 2px var(--ink) }
+.wire-editions article h3 { margin: 12px 0 4px }
+.wire-editions progress { width:100%; margin-top:12px }
+@media(max-width:980px) {
+  .wire-step button.primary { min-width: 122px; font-size: 1.15rem; gap: 10px }
+  .wire-step .row { gap: 10px }
+  .wire-step .row button { padding: 10px }
+  .wire-print { top: max(104px,50svh - 240px) }
+  .wire-machine { width: 100% }
+  .wire-sheet { width: 84% }
+  .wire-editions article { padding: 14px }
+}
+@media(max-width:760px) {
+  .wire-story { display: block }
+  .wire-step { min-height: 58svh; padding: 30px 0 }
+  .wire-step h2 { font-size: clamp(2.55rem,10vw,3.6rem) }
+  .wire-opening { min-height: auto; padding-bottom: 0 }
+  .wire-opening h2 { font-size: clamp(2.65rem,11.5vw,4rem) }
+  .wire-opening h2>* { display: inline }
+  .wire-opening h2 em { display: table }
+  .wire-step>*+* { margin-top: 14px }
+  .wire-print { top: 70px; padding: 12px 0 30px; max-width: 370px; margin: auto; z-index: 2 }
+  .wire-print:before { inset: 13% 9% 7% }
+  .wire-machine { width: 95%; transform: rotate(1deg) }
+  .wire-sheet { width: 85%; padding: 3% }
+  .wire-folio,.wire-sheet .engraving,.wire-sheet h3+p,.wire-scroll { display:none }
+  .wire-chart { margin: 1% 0 2%; min-height: 5em }
+  .wire-step:not(.wire-opening) { align-content: end; padding-bottom: 6svh }
+  .wire-editions>div { grid-template-columns: 1fr 1fr; gap: 12px }
+  .wire-editions article:nth-child(n) { grid-column: span 1 }
+  .wire-editions article:last-child { grid-column: span 2 }
+  .wire-editions h3 { font-size: 1.14rem; clear: right }
+}
+@media(max-height:690px) and (min-width:761px) {
+  .wire-print { top: 66px; padding-top: 12px }
+  .wire-sheet .engraving { display:none }
+}
+@media(max-height:510px) {
+  .wire-print { position: relative; top: auto }
+  .wire-step { min-height: auto }
+}
+@media(prefers-reduced-motion:reduce) {
+  .wire-progress { display:none }
+  .wire-story .wire-group,.wire-story .wire-track { transform:none !important }
+  .wire-machine,.wire-editions article:hover,.wire-step:not(.wire-opening,.in-print) { transform: none; opacity: 1 }
+  .wire-step { min-height: auto }
+  .wire-print { position: relative; top: auto }
+  .wire * { transition:none !important; animation:none !important }
+}

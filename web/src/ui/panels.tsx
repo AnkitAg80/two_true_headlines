@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Icon } from "./Icon";
+import { LevelArt } from "./LevelArt";
 import { CONSENT_PARAGRAPHS, DEMO_WARNING, JUDGE_NOTE, RETURN_TEXT } from "./copy";
 import type { NextView } from "../types";
 
@@ -111,10 +113,22 @@ export function CompletePanel() {
   );
 }
 
+function EntryHeading({ coded }: { coded: boolean }) {
+  return (
+    <header className="entry-heading">
+      <div>
+        <p className="kicker">{coded ? "Play with a code" : "Local game"}</p>
+        <h2>{coded ? "Resume code" : "On this browser"}</h2>
+      </div>
+      <LevelArt level={coded ? "5" : "1"} />
+    </header>
+  );
+}
+
 export function DemoIntro({ onBegin, onBack }: { onBegin: () => void; onBack?: () => void }) {
   return (
     <form
-      className="stack"
+      className="stack entry"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -122,14 +136,18 @@ export function DemoIntro({ onBegin, onBack }: { onBegin: () => void; onBack?: (
         onBegin();
       }}
     >
-      <h2>On this browser</h2>
-      <p>{DEMO_WARNING}</p>
-      <label>
+      <EntryHeading coded={false} />
+      <div className="save-rules">
+        <p><strong>Completed puzzles</strong> stay in this browser.</p>
+        <p><strong>Unfinished puzzles</strong> {DEMO_WARNING}</p>
+        <p className="note">This demo does not create a study record.</p>
+      </div>
+      <label className="acknowledge">
         <input type="checkbox" name="ack" value="yes" required />
-        I understand unfinished puzzles are not kept.
+        I understand I could lose unfinished work.
       </label>
       <div className="row">
-        <button type="submit">Open the level map</button>
+        <button type="submit">Open the level map <Icon name="arrow" /></button>
         {onBack ? <button type="button" onClick={onBack}>Back</button> : null}
       </div>
     </form>
@@ -148,26 +166,30 @@ export function CodeForm({
   onBack?: () => void;
 }) {
   return (
-    <div className="stack">
-      <h2>Resume code</h2>
-      <p>A new game shows a resume code once. Write it down. It is not put in the link.</p>
-      <button type="button" onClick={onStart}>Start a new game</button>
+    <div className="stack entry">
+      <EntryHeading coded />
       <form
-        className="stack"
+        className="resume-form"
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
           onResume(String(data.get("resume") ?? "").trim());
         }}
       >
-        <label>
-          Resume code
-          <input name="resume" autoComplete="off" required />
-        </label>
-        <button type="submit">Resume</button>
+        <label htmlFor="resume">Enter your resume code to keep playing</label>
+        <input id="resume" name="resume" placeholder="Type or paste your code" autoComplete="off"
+          autoCapitalize="none" spellCheck={false} required pattern=".*\S.*" />
+        <button type="submit">Resume <Icon name="arrow" /></button>
+        {error ? <p role="alert">{error}</p> : null}
       </form>
-      {error ? <p role="alert">{error}</p> : null}
-      {onBack ? <button type="button" onClick={onBack}>Back</button> : null}
+      <div className="new-game">
+        <h3>Need a code?</h3>
+        <p>Start a new game to get one. Save it when it appears. You’ll only see it once, and it won’t be in the link.</p>
+      </div>
+      <div className="row">
+        <button className="new-game-button" type="button" onClick={onStart}>Start a new game</button>
+        {onBack ? <button type="button" onClick={onBack}>Back</button> : null}
+      </div>
     </div>
   );
 }
@@ -187,9 +209,10 @@ export function ParticipantCodeNotice({ code, onContinue }: { code: string; onCo
 
 export function ResumeNotice({ code, onHide }: { code: string; onHide: () => void }) {
   return (
-    <section className="stack">
+    <section className="stack code-slip">
       <h2>Write this code down</h2>
-      <p>This resume code is shown once: <strong>{code}</strong></p>
+      <p>You’ll need this code to resume your game. It’s only shown once.</p>
+      <strong className="saved-code">{code}</strong>
       <div className="row">
         <CopyButton text={code} />
         <button type="button" onClick={onHide}>I wrote this down</button>

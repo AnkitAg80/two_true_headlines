@@ -1,3 +1,5 @@
+import { LevelArt } from "./LevelArt";
+import "./map.css";
 import { Icon } from "./Icon";
 import { puzzleById, starCount, starLines } from "../unlock";
 import type { MapView as MapData } from "../types";
@@ -47,51 +49,93 @@ export function MapView({
 }) {
   const puzzles = map.levels.flatMap(level => level.puzzles);
   const completed = puzzles.filter(puzzle => puzzle.complete).length;
+  const available = puzzles.filter(puzzle => !puzzle.locked && !puzzle.complete);
+  const next = available.find(puzzle => puzzle.active) ?? available[0];
+  const earned = puzzles.reduce((sum, puzzle) => sum + (puzzle.stars ? starCount(puzzle.stars) : 0), 0);
+  const current = map.levels.find(level => next && level.puzzles.includes(next));
+  const ordered = current ? [current, ...map.levels.filter(level => level !== current)] : map.levels;
   return (
-    <div className="levels stack">
-      <p className="kicker">Level map</p>
+    <div className="levels newsroom">
       <div className="row">
-        <h2>Choose a puzzle</h2>
+        <p className="kicker">Level map</p>
         <button type="button" onClick={onExit}>← Back</button>
       </div>
-      <p>Finish all puzzles in a level to unlock the next one. You earn up to 3 stars per puzzle for good thinking, never for speed.</p>
-      <div className="row">
-        <progress value={completed} max={puzzles.length} aria-label="Puzzles completed" />
-        <strong>{completed} of {puzzles.length} complete</strong>
+      <header className="board-head">
+        <h2>{completed === puzzles.length ? "Edition complete!" : "Choose a puzzle"}</h2>
+        <div className="board-progress">
+          <strong>{completed} of {puzzles.length} complete</strong>
+          <strong><span aria-hidden="true">★ </span>{earned} / {puzzles.length * 3} stars</strong>
+          <progress value={completed} max={puzzles.length} aria-label="Puzzles completed" />
+        </div>
+      </header>
+      <p>Finish a level to unlock the next. Earn stars for good thinking, never for speed.</p>
+      <div className="folders">
+        {ordered.map(level => {
+          const num = level.level_id.replace(/^L/, "");
+          const locked = level.puzzles.every(puzzle => puzzle.locked);
+          const active = level === current;
+          const done = level.puzzles.every(puzzle => puzzle.complete);
+          return (
+            <article key={level.level_id} aria-labelledby={`level-${num}`}
+              className={`folder ${active ? "current" : locked ? "sealed" : ""}`}
+              onPointerMove={event => {
+                if (event.pointerType !== "mouse" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+                const card = event.currentTarget;
+                const bounds = card.getBoundingClientRect();
+                card.style.setProperty("--rx", (0.5 - (event.clientY - bounds.top) / bounds.height) * 4 + "deg");
+                card.style.setProperty("--ry", ((event.clientX - bounds.left) / bounds.width - 0.5) * 4 + "deg");
+              }}>
+              <div className="folder-cover">
+                <span aria-hidden="true" className="issue-no">0{num}</span>
+                <LevelArt level={num} />
+                <strong className="folder-label">
+                  {locked && <Icon name="lock" />}
+                  {active ? "On your desk" : locked ? "Locked" : done ? "In print" : "Ready"}
+                </strong>
+              </div>
+              <div className="folder-copy">
+                <h3 id={`level-${num}`}>Level {num}: {level.name}</h3>
+                {LEVEL_GOALS[num] && <p>{LEVEL_GOALS[num]}</p>}
+                <ul className="assignments">
+                  {level.puzzles.map((puzzle, index) => {
+                    const title = puzzleTitle(puzzle.puzzle_id, puzzle.title);
+                    const count = puzzle.stars ? starCount(puzzle.stars) : 0;
+                    const action = puzzle.complete ? "Play again" : puzzle.active ? "Continue" : "Start";
+                    return (
+                      <li key={puzzle.puzzle_id} className={puzzle === next ? "up-next" : ""}>
+                        <span className="slug" aria-hidden="true">{index+1}</span>
+                        <div>
+                          <strong>{title}</strong>
+                          {puzzle.complete && <span className="printed"> ✓ Done</span>}
+                          {puzzle.active && <span> (in progress)</span>}
+                          <span className="rating" aria-hidden="true">
+                            <b>{"★".repeat(count)}</b>{"☆".repeat(3-count)}
+                          </span>
+                          {puzzle.stars && <span className="sr-only" data-star-lines="yes">
+                            {count} of 3 stars. {starLines(puzzle.stars).join(" ")}
+                          </span>}
+                        </div>
+                        {puzzle.locked ? <span aria-label="Locked"><Icon name="lock" /></span> : (
+                          <button type="button" aria-label={action + " · " + title}
+                            className={puzzle === next ? "primary" : ""}
+                            onClick={event => {
+                              const row = event.currentTarget.closest("li");
+                              if (row) {
+                                row.closest(".folders")?.querySelectorAll("li").forEach(item => item.style.removeProperty("view-transition-name"));
+                                row.style.viewTransitionName = "assignment";
+                              }
+                              onOpen(puzzle.puzzle_id, puzzle.complete ? "replay" : "play");
+                            }}>{action}</button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </article>
+          );
+        })}
       </div>
-      {map.levels.map((level) => {
-        const num = level.level_id.replace(/^L/, "");
-        return (
-        <section key={level.level_id} aria-labelledby={`level-${level.level_id}`}>
-          <h3 id={`level-${level.level_id}`}>Level {num}: {level.name}</h3>
-          {LEVEL_GOALS[num] ? <p className="muted">{LEVEL_GOALS[num]}</p> : null}
-          <ul className="map">
-            {level.puzzles.map((puzzle) => {
-              const locked = puzzle.locked === true;
-              const complete = puzzle.complete === true;
-              const stars = puzzle.stars;
-              return (
-                <li key={puzzle.puzzle_id}>
-                  <p>
-                    <strong>{puzzleTitle(puzzle.puzzle_id, puzzle.title)}</strong>
-                    {complete ? " ✓ Done" : ""}
-                    {puzzle.active ? " (in progress)" : ""}
-                  </p>
-                  {stars ? (
-                    <p data-star-lines="yes"><span aria-hidden="true">{"★".repeat(starCount(stars))}{"☆".repeat(3 - starCount(stars))}</span> {starCount(stars)} of 3 stars. {starLines(stars).join(" ")}</p>
-                  ) : complete ? <p>0 of 3 stars.</p> : null}
-                  {locked ? <span className="row muted"><Icon name="lock" />Locked</span> : (
-                    <button type="button" className={complete ? "" : "primary"} onClick={() => onOpen(puzzle.puzzle_id, complete ? "replay" : "play")}>
-                      {complete ? "Play again" : puzzle.active ? "Continue" : "Start"}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        );
-      })}
     </div>
   );
 }

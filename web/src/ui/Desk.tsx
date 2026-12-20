@@ -1,15 +1,16 @@
+import { Awards, FilingSheet, HintDrawer, PrintedLine, Printer } from "./Press";
 import { useEffect, useRef, useState } from "react";
-import { countLabel, displayPercent, overall, plural } from "../fraction";
+import { countLabel } from "../fraction";
 import { COMPARISON_CHOICES } from "../options";
 import { selectionOnKey, type Seat, type Selection } from "../selection";
-import type { Cell, Cells, Correction, PublicCaseView, Stars } from "../types";
+import type { Cells, Correction, PublicCaseView, Stars } from "../types";
 import { starCount, starLines } from "../unlock";
 import { EDITOR_HELP, WORKED_STEPS } from "./copy";
 import { CorrectionView } from "./CorrectionView";
 import type { Draft } from "./draft";
 import { gameQuestions, plainHeadline, plainHint, plainReason, studyPrompts } from "./gameQuestions";
 import { Icon } from "./Icon";
-import { marks } from "./marks";
+import { Evidence } from "./Evidence";
 import { deadlineText } from "./progress";
 
 function DeadlineNote({ deadline }: { deadline: string }) {
@@ -38,6 +39,8 @@ export function Desk({
   workedStep,
   onWorkedStep,
   onSelect,
+  onSwap,
+  toast,
   onClear,
   onUndo,
   onRedo,
@@ -68,6 +71,8 @@ export function Desk({
   workedStep: 1 | 2 | 3 | null;
   onWorkedStep: (step: 1 | 2 | 3) => void;
   onSelect: (seat: Seat) => void;
+  onSwap?: (program: "A" | "B", passFrom: string, passTo: string) => void;
+  toast?: string;
   onClear: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -92,11 +97,29 @@ export function Desk({
   const story = game ? gameQuestions[view.id] : undefined;
   const prompts = story ?? (view.kind === "test" ? studyPrompts(view.commit.question) : view.commit);
   const interactive = view.interactive && workedStep === null && !locked;
-  const aTotal = overall(shown, "A");
-  const bTotal = overall(shown, "B");
+  const [step, setStep] = useState(0);
+  const [notice, setNotice] = useState("");
+  const filing = useRef<HTMLFormElement>(null);
+  const answers = [draft.comparison, draft.rowId, draft.headline, draft.limitation];
+  const count = answers.filter(Boolean).length;
+  const chosen = view.commit.headlineOptions.find(option => option.token === draft.headline);
+  const printed = chosen ? plainHeadline(chosen.label, view.programs) : "";
+  useEffect(() => {
+    if (!toast) return;
+    setNotice(toast);
+    const timer = setTimeout(() => setNotice(""), 1800);
+    return () => clearTimeout(timer);
+  }, [toast, view.last_seq]);
+  function turnPage(next: number) {
+    setStep(next);
+    requestAnimationFrame(() => filing.current?.querySelector<HTMLInputElement>('[role="group"]:not([hidden]) input')?.focus());
+  }
   const receipt = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (locked || goalRevealed) receipt.current?.focus();
+    if (locked || goalRevealed) {
+      receipt.current?.focus();
+      receipt.current?.scrollIntoView({ block: "start" });
+    }
   }, [locked, goalRevealed]);
 
   const nouns = story?.nouns ?? view.story.outcomeNouns ?? (view.commit.metric.includes("pass rate")
@@ -104,21 +127,14 @@ export function Desk({
     : undefined);
   const action = story?.nouns ?? { pass: "pass", fail: "fail" };
   const groups = view.levels.map(level => level.label).join(", ");
-  function rate(cell: Cell) {
-    return (
-      <div className="rate">
-        <strong key={cell.passes}>{displayPercent(cell.passes, cell.size)}</strong>
-        <span>{cell.passes}/{cell.size} {nouns?.pass}</span>
-      </div>
-    );
-  }
 
   return (
-    <div className="desk" onKeyDown={(event) => {
+    <div className={error ? "desk bounced" : "desk"} data-line={view.programs.B === "Green Line" ? "green" : undefined} onKeyDown={(event) => {
       if (selectionOnKey(event.key) === "clear") onClear();
     }}>
       <header className="story">
-        <p className="kicker">{view.story.outlet} · Draft</p>
+        <Printer />
+        <p className="kicker">{view.story.outlet} · Draft · <span data-hypothetical="true" title="All figures are fictional">HYPOTHETICAL DATA</span></p>
         <h2>{story?.title ?? view.story.draftHeadline}</h2>
         <p>{story?.guide ?? view.story.context}</p>
         {deadline && <DeadlineNote deadline={deadline} />}
@@ -155,67 +171,15 @@ export function Desk({
             <p aria-live="polite" className="instruction">
               {selection.kind === "pass"
                 ? <>Now choose “{action.fail}” in a different row under <strong>{view.programs[selection.program]}</strong>. Select the first button again to cancel.</>
-                : story ? <>Choose “{action.pass}” in one row, then “{action.fail}” in another row of the same column. Each swap moves one result each way. Watch the percentages, then answer the questions.</> : EDITOR_HELP}
+                : story ? <>Drag a filled token to another row in the same column. Or tap “{action.pass}”, then “{action.fail}” in that other row. Watch the percentages change.</> : EDITOR_HELP}
               {!story && view.story.outcomeNouns && view.story.outcomeNouns.pass !== "passed" && (
                 <> Here, pass means “{view.story.outcomeNouns.pass}” and fail means “{view.story.outcomeNouns.fail}”.</>
               )}
             </p>
           )}
-          <table data-groups={showGroups ? "open" : "closed"}>
-            <caption className="sr-only">{view.story.outlet}. Program A is {view.programs.A}. Program B is {view.programs.B}.</caption>
-            <thead>
-              <tr>
-                <th scope="col">Group</th>
-                <th scope="col">■ {view.programs.A.replace(/ arm$/, " group")} <small>(A)</small></th>
-                <th scope="col">◆ {view.programs.B.replace(/ arm$/, " group")} <small>(B)</small></th>
-              </tr>
-            </thead>
-            <tbody>
-              {showGroups && view.levels.map((level) => (
-                <tr key={level.id}>
-                  <th scope="row">{level.label}</th>
-                  {(["A", "B"] as const).map((program) => {
-                    const cell = shown[program][level.id];
-                    if (!cell) return <td key={program}>—</td>;
-                    const shape = program === "A" ? "square" : "diamond";
-                    const pressed = selection.kind === "pass" && selection.program === program && selection.levelId === level.id;
-                    const target = selection.kind === "pass" && selection.program === program && !pressed;
-                    const failed = cell.size - cell.passes;
-                    const label = `${view.programs[program]}, ${level.label}, ${shape}`;
-                    return (
-                      <td key={program}>
-                        {rate(cell)}
-                        {interactive ? (
-                          <>
-                            <div className="marks" aria-hidden="true">
-                              <span key={cell.passes}>{marks(cell, shape).split(" ")[0]}</span>
-                            </div>
-                            <div className={action.fail.length > 7 || action.pass.length > 7 ? "tokens long" : "tokens"}>
-                              <button type="button" disabled={busy || cell.passes <= 0} aria-pressed={pressed}
-                                aria-label={`Select ${story ? action.pass : "a pass"}, ${label}, ${cell.passes} of ${cell.size}`}
-                                onClick={() => pressed ? onClear() : onSelect({ program, levelId: level.id, kind: "pass" })}>
-                                {program === "A" ? "■" : "◆"} {cell.passes} {action.pass}
-                              </button>
-                              <button type="button" disabled={busy || !failed} className={target ? "target" : ""}
-                                aria-label={`Select ${story ? action.fail : "a failure"}, ${label}, ${story ? failed : plural(failed, "failure", "failures")}`}
-                                onClick={() => onSelect({ program, levelId: level.id, kind: "fail" })}>
-                                {program === "A" ? "□" : "◇"} {failed} {action.fail}
-                              </button>
-                            </div>
-                          </>
-                        ) : nouns && <small>{cell.size - cell.passes} {nouns.fail}</small>}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-              <tr data-locked="yes">
-                <th scope="row">Combined <small><Icon name="lock" /> Locked</small></th>
-                <td>{rate(aTotal)}</td>
-                <td>{rate(bTotal)}</td>
-              </tr>
-            </tbody>
-          </table>
+          <Evidence key={view.id} view={view} shown={shown} nouns={nouns} action={action}
+            selection={selection} busy={busy} interactive={interactive} showGroups={showGroups}
+            onSelect={onSelect} onClear={onClear} onSwap={onSwap} />
           {interactive && showGroups ? (
             <p aria-live="polite" className="sr-only">
               {view.levels.map((level) => {
@@ -236,27 +200,36 @@ export function Desk({
               <button type="button" onClick={onUndo} disabled={busy}>Undo</button>
               <button type="button" onClick={onRedo} disabled={busy}>Redo</button>
               <button type="button" onClick={onReset} disabled={busy}>Reset</button>
-              {view.hintsEnabled ? <button type="button" onClick={onHint} disabled={busy}>Show a hint</button> : null}
+              {view.hintsEnabled && <HintDrawer hint={hint && (story ? plainHint(hint) : hint)} request={onHint} busy={busy} />}
             </div>
           )}
           {interactive && view.hintsEnabled && showStars && <p className="note">Using a hint skips the On your own star.</p>}
 
-          {hint && <p className="hint">Hint: {story ? plainHint(hint) : hint}</p>}
+          {hint && !view.hintsEnabled && <p className="hint">Hint: {hint}</p>}
+          {notice && <p role="status" className="undo-toast">{notice}</p>}
           {!locked && !goalRevealed && status && <p role="status">{status}</p>}
         </section>
         {workedStep === null || workedStep === 3 ? (
-          <form
-            className="filing"
+          <FilingSheet close={locked || goalRevealed} count={count}>
+          <form ref={filing}
+            className="filing" hidden={locked}
             onSubmit={(event) => {
               event.preventDefault();
-              onSubmit();
+              if (count === 4 && step === 3) onSubmit();
+              else turnPage(step < 3 ? step + 1 : answers.findIndex(v => !v));
             }}
           >
             <fieldset disabled={locked || busy} className="stack">
-              <legend>{locked ? "Headline filed" : "File your headline"} <span>{Object.values(draft).filter(Boolean).length} / 4</span></legend>
+              <legend>{locked ? "Headline filed" : "File your headline"} <span>{count} / 4</span></legend>
               <p className="question">{story && <><strong>Main question</strong><br /></>}{workedStep !== null ? "Which centre has the higher pass rate in both starting groups in the finished table?" : prompts.question}</p>
               {!story && <p className="note">Overall means all rows together. By group means comparing the columns in each group separately. An arm is a group assigned at the start of a trial.</p>}
-              <div role="group" aria-labelledby="cmp">
+              <div className="file-tabs" aria-label="Filing steps">
+                {["Compare", "Evidence", "Headline", "Claim"].map((label, i) =>
+                  <button type="button" key={label} aria-current={i === step ? "step" : undefined}
+                    onClick={() => turnPage(i)}>{answers[i] ? "✓" : i + 1} {label}</button>
+                )}
+              </div>
+              <div role="group" aria-labelledby="cmp" hidden={step !== 0}>
                 <p id="cmp">How should you compare the results?</p>
                 {COMPARISON_CHOICES.map((choice) => (
                   <label key={choice.value}>
@@ -272,7 +245,7 @@ export function Desk({
                   </label>
                 ))}
               </div>
-              <div role="group" aria-labelledby="row">
+              <div role="group" aria-labelledby="row" hidden={step !== 1}>
                 <p id="row">{"row" in prompts ? prompts.row : "Which row gives the numbers the question asks for?"}</p>
                 {view.commit.rows.map((row) => (
                   <label key={row.id}>
@@ -286,7 +259,7 @@ export function Desk({
                   </label>
                 ))}
               </div>
-              <div role="group" aria-labelledby="headline">
+              <div role="group" aria-labelledby="headline" hidden={step !== 2}>
                 <p id="headline">{story ? "Which headline answers the main question?" : "Which headline fits?"}</p>
                 {view.commit.headlineOptions.map((option) => (
                   <label key={option.token}>
@@ -300,7 +273,7 @@ export function Desk({
                   </label>
                 ))}
               </div>
-              <div role="group" aria-labelledby="limitation">
+              <div role="group" aria-labelledby="limitation" hidden={step !== 3}>
                 <p className="claim">{story ? <><strong>Check this claim</strong><br />{story.claim}</> : view.commit.claimToEvaluate}</p>
                 <p id="limitation">{story ? "What’s the best reply to this claim?" : "Which statement best explains whether the claim is fair?"}</p>
                 {view.commit.evidenceOptions.map((option) => (
@@ -315,18 +288,34 @@ export function Desk({
                   </label>
                 ))}
               </div>
-              {!locked && <button type="submit">File headline <Icon name="arrow" /></button>}
+              {printed && !locked && <div className="proof"><small>Your draft</small><PrintedLine key={printed} text={printed} /></div>}
+              <div className="file-actions row">
+                {step > 0 && <button type="button" onClick={() => turnPage(step - 1)}>Back</button>}
+                {(step < 3 || count < 4) && <button type="button" className="primary" disabled={!answers[step]}
+                  onClick={() => turnPage(step < 3 ? step + 1 : answers.findIndex(v => !v))}>Next <Icon name="arrow" /></button>}
+                <button type="submit" hidden={step !== 3 || count !== 4} disabled={step !== 3 || count !== 4}>
+                  File headline <Icon name="arrow" />
+                </button>
+              </div>
+              {error && <p role="alert" className="sheet-error">{error}</p>}
             </fieldset>
           </form>
+          </FilingSheet>
         ) : null}
       </div>
       {error && <p role="alert">{error}</p>}
       {locked && <div ref={receipt} tabIndex={-1} className="receipt stack">
+        <div className="imprint">
+          <Printer />
+          <div className="proof"><small>Your printed headline</small><PrintedLine text={printed} /></div>
+          <strong className="file-stamp">Filed</strong>
+        </div>
         {goalRevealed && goalMet && <strong>Your table meets the goal.</strong>}
         {status && <p role="status">{status}</p>}
+        {view.kind !== "test" && showStars && stars && <Awards count={starCount(stars)} />}
         {view.kind !== "test" && showStars && stars && <p data-star-lines="yes">{starCount(stars)} of 3 stars. {starLines(stars).join(" ")}</p>}
         {view.kind !== "test" && (correction || corrections?.length) ? (
-          <CorrectionView items={corrections ?? (correction ? [correction] : [])} levelsFor={id => id === view.id ? view.levels : []} />
+          <CorrectionView printed={printed} items={corrections ?? (correction ? [correction] : [])} levelsFor={id => id === view.id ? view.levels : []} />
         ) : null}
       </div>}
     </div>

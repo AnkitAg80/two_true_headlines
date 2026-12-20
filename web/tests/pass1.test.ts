@@ -10,7 +10,7 @@ import { headlineLabel, LIMITATIONS } from "../src/options";
 import { selectSeat, selectionOnKey } from "../src/selection";
 import { applyMove, cloneCells, programTotals } from "../src/table";
 import { ApiError, type ApiClient, type Cells, type CommitBody, type PublicCaseView } from "../src/types";
-import { App } from "../src/ui/App";
+import { App, initialStage } from "../src/ui/App";
 import { WORKED_STEPS } from "../src/ui/copy";
 import { Desk } from "../src/ui/Desk";
 import { demoSave, memoryStore, presentMap } from "../src/ui/demoStore";
@@ -687,14 +687,19 @@ describe("copy and screens", () => {
   it("renders the four paths, a hidden goal, and a closed breakdown", () => {
     const home = renderToStaticMarkup(createElement(Shell, {
       page: "home",
-      children: createElement(Home, { ready: false, onCoded: () => undefined, onDemo: () => undefined, onJudge: () => undefined, onStudy: () => undefined }),
+      children: createElement(Home, { ready: false, onCoded: () => undefined, onDemo: () => undefined, onJudge: () => undefined }),
     }));
     expect(home).toContain("HYPOTHETICAL");
+    expect(home).toContain("How to play");
+    expect(home).not.toContain("BREAKING NEWS");
+    expect(home).not.toContain("Pause ticker");
     expect(home).toContain("Play with a code");
-    expect(home).toMatch(/<button[^>]*class="primary"[^>]*>Start Learning/);
-    expect(home).toContain("Quick Demo");
-    expect(home.indexOf("Start Learning")).toBeLessThan(home.indexOf("Quick Demo"));
-    expect(home).toContain("Join the study");
+    expect(home).toMatch(/<button[^>]*class="primary"[^>]*>Play /);
+    expect(home).toContain("Quick try");
+    expect(home.indexOf(">Play ")).toBeLessThan(home.indexOf("Quick try"));
+    expect(home).not.toContain("Join the study");
+    expect(initialStage("#study")).toEqual({ page: "consent", notice: null });
+    expect(initialStage("")).toEqual({ page: "home" });
     expect(home).toContain("disabled");
     const app = renderToStaticMarkup(createElement(App, { client: null }));
     expect(app).toContain("data-hypothetical=\"true\"");

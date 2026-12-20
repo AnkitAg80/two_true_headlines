@@ -1,3 +1,5 @@
+import { changePage, previewMove } from "./interaction";
+import { PUZZLES, puzzleById } from "../unlock";
 import { useEffect, useRef, useState } from "react";
 import { selectSeat, type Seat } from "../selection";
 import {
@@ -47,6 +49,7 @@ type DeskModel = {
   locked: boolean;
   error: string | null;
   status: string | null;
+  toast?: string;
   hint: string | null;
   goalRevealed: boolean;
   goalMet: boolean;
@@ -137,8 +140,21 @@ function defaultStore(): KeyValueStore {
   return memoryStore();
 }
 
+export function initialStage(hash: string): Stage {
+  return hash === "#study" ? { page: "consent", notice: null } : { page: "home" };
+}
+
 export function App({ client, store }: { client: ApiClient | null; store?: KeyValueStore }) {
-  const [stage, setStage] = useState<Stage>({ page: "home" });
+  const [stage, setStage] = useState<Stage>(() => initialStage(typeof window === "undefined" ? "" : location.hash));
+  useEffect(() => {
+    const navigate = () => setStage(current => {
+      if (current.page === "home" || current.page === "consent") return initialStage(location.hash);
+      return current;
+    });
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  const [opening, setOpening] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
   const [inviteHint, setInviteHint] = useState<string | null>(null);
   const [studyOpen, setStudyOpen] = useState(false);
@@ -215,6 +231,8 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
   const openRun = async (session: GameSessionResult, puzzleId: string, judge: boolean) => {
     if (!client) return;
     setFault(null);
+    setOpening(true);
+    try {
     const started = await client.startRun(
       judge
         ? { puzzle_id: puzzleId, request_id: nextId(), mode: "judge_demo" }
@@ -227,21 +245,28 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
       actions: [{ type: "case_open" }],
     });
     const run = await client.getRun(started.run_id);
-    setStage({
+    await changePage(() => setStage({
       page: judge ? "judge-play" : "game-play",
       session,
       run,
       desk: freshDesk(run.case, opened.last_seq, opened.state, null),
-    });
+    }));
+    } finally { setOpening(false); }
   };
 
   const sendEvent = async (actions: Action[]) => {
     if (!client || busy.current) return;
     const current = stageRef.current;
-    if (!hasDesk(current)) return;
+    if (!hasDesk(current) || current.desk.locked) return;
     const desk = current.desk;
+    const action = actions[0];
+    if (action?.type === "breakdown_open" && desk.showGroups) return;
     busy.current = true;
-    patch((latest) => (hasDesk(latest) ? { ...latest, desk: { ...latest.desk, busy: true, error: null } } : latest));
+    const preview = action?.type === "move" ? previewMove(desk.cells, action) : desk.cells;
+    patch(latest => hasDesk(latest) ? { ...latest, desk: {
+      ...latest.desk, busy: true, cells: preview, error: null, toast: "",
+      selection: { kind: "idle" },
+    } } : latest);
     try {
       let result: EventResult;
       if (current.page === "study") {
@@ -270,6 +295,8 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
             ...latest.desk,
             busy: false,
             cells: result.state,
+            toast: rejected ? "" : action?.type === "undo" ? "Swap undone" :
+              action?.type === "redo" ? "Swap restored" : action?.type === "reset" ? "Table reset" : "",
             status: null,
             goalRevealed: false,
             seq: result.last_seq,
@@ -284,7 +311,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
       });
     } catch (error) {
       const message = faultText(error);
-      patch((latest) => (hasDesk(latest) ? { ...latest, desk: { ...latest.desk, busy: false, error: message } } : latest));
+      patch((latest) => (hasDesk(latest) ? { ...latest, desk: { ...latest.desk, cells: desk.cells, busy: false, error: message } } : latest));
     } finally {
       busy.current = false;
     }
@@ -350,7 +377,8 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
           finished,
         );
       }
-      patch((latest) => {
+      const reveal = result.outcome === "accepted" && current.desk.view.kind !== "test" ? changePage : (fn: () => void) => fn();
+      await reveal(() => patch((latest) => {
         if (!hasDesk(latest)) return latest;
         const build = latest.desk.view.kind === "build";
         return {
@@ -371,7 +399,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
             nextCaseId: result.next_case_id,
           },
         };
-      });
+      }));
     } catch (error) {
       const message = faultText(error);
       patch((latest) => (hasDesk(latest) ? { ...latest, desk: { ...latest.desk, busy: false, error: message } } : latest));
@@ -380,6 +408,8 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
     }
   };
 
+  const nextPuzzle = stage.page === "game-play" && stage.desk.locked && !stage.desk.nextCaseId
+    ? PUZZLES[PUZZLES.findIndex(p => p.puzzle_id === stage.run.puzzle_id) + 1] : undefined;
   const continueOn = async () => {
     const current = stageRef.current;
     if (!client || !hasDesk(current)) return;
@@ -408,6 +438,15 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
         setStage({ page: "home" });
         return;
       }
+      if (nextPuzzle && client) {
+        const { map } = presentMap(await client.gameMap(), storeRef.current ?? memoryStore());
+        if (map.levels.some(level => level.puzzles.some(p => p.puzzle_id === nextPuzzle.puzzle_id && !p.locked && !p.complete))) {
+          await openRun(current.session, nextPuzzle.puzzle_id, false);
+          return;
+        }
+        setStage({ page: "map", session: current.session, resumeNote: null, warning: null, map });
+        return;
+      }
       await openMap(current.session, null);
     } catch (error) {
       setFault(faultText(error));
@@ -428,12 +467,14 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
       : () => {
           // Study progress lives on the server; leaving is safe, but say so.
           if (page === "study" && typeof window !== "undefined" && !window.confirm("Leave the study? Your progress is saved. Come back with the same code to continue.")) return;
+          if (location.hash === "#study") history.replaceState(null, "", location.pathname + location.search);
           setFault(null);
           setStage({ page: "home" });
         };
 
   return (
-    <Shell page={page} onHome={goHome}>
+    <Shell page={page} onHome={goHome} puzzle={stage.page === "game-play" ? puzzleById(stage.run.puzzle_id) : null} stars={desk?.stars}>
+      {opening && <div className="press-loading" role="status">Preparing your story…</div>}
       {fault ? <p role="alert">{fault}</p> : null}
       {stage.page === "home" ? (
         <Home
@@ -446,7 +487,6 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
               .then((session) => openRun(session, "L2-1", true))
               .catch((error: unknown) => setFault(faultText(error)));
           }}
-          onStudy={() => setStage({ page: "consent", notice: null })}
         />
       ) : null}
       {stage.page === "consent" ? (
@@ -454,7 +494,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
           inviteHint={inviteHint}
           notice={stage.notice}
           studyOpen={studyOpen}
-          onBack={() => setStage({ page: "home" })}
+          onBack={goHome}
           onDecline={() => setStage({ page: "consent", notice: "No study record was created." })}
           onAccept={(code) => {
             if (!client) return;
@@ -537,7 +577,9 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
       {run && run.story_count > 1 ? <p>Story {run.story_index + 1} of {run.story_count}</p> : null}
       {desk ? (
         <>
-          <Desk
+          <Desk key={desk.view.id}
+            toast={desk.toast}
+            onSwap={(program, passFrom, passTo) => { void sendEvent([{ type: "move", program, passFrom, passTo }]); }}
             view={desk.view}
             cells={desk.cells}
             showGroups={desk.showGroups}
@@ -593,7 +635,7 @@ export function App({ client, store }: { client: ApiClient | null; store?: KeyVa
                   ? "Next story"
                   : stage.page === "study"
                     ? "Continue"
-                    : "Back to the level map"}
+                    : nextPuzzle ? "Next puzzle" : "Back to the level map"}
             </button>
           ) : null}
         </>

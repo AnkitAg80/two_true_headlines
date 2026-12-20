@@ -41,9 +41,11 @@ function TableBlock({ caption, table, levels }: { caption: string; table: Cells;
 
 export function CorrectionView({
   items,
+  printed,
   levelsFor,
 }: {
   items: Correction[];
+  printed?: string;
   levelsFor: (caseId: string) => { id: string; label: string }[];
 }) {
   return (
@@ -67,10 +69,12 @@ export function CorrectionView({
                 </>
               )}
             </div>
-            <h3>What the table shows</h3>
+            <div className="editions">
+              {printed && index === items.length - 1 && <div><h3>Your headline</h3><p>{printed}</p></div>}
+              <div><h3>What the table shows</h3>
             <ul>
               {item.headlines.map((line) => <li key={line}>{line}</li>)}
-            </ul>
+            </ul></div></div>
             {item.explanation.trim() ? <p>{item.explanation
               .replaceAll("acuity groups", "levels of illness")
               .replaceAll("entry bands", "starting skill groups")

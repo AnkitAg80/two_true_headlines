@@ -74,10 +74,17 @@ describe("U1/U3 public views: no keys, no rates in options", () => {
 });
 
 describe("U3 HYPOTHETICAL badge", () => {
-  it("Shell shows the badge for every page value", () => {
-    for (const page of ["home", "consent", "study", "demo-intro", "code", "map", "game-play", "judge-play"] as const) {
-      const html = renderToStaticMarkup(createElement(Shell, { page, children: null }));
-      expect(html, page).toContain("HYPOTHETICAL");
+  it("uses the green column theme only for the Green Line puzzle", async () => {
+    const views = await viewsForAllPuzzles();
+    const green = views.filter(view => deskHtml(view).includes('data-line="green"'));
+    expect(green.map(view => view.programs)).toEqual([{ A: "Blue Line", B: "Green Line" }]);
+  });
+  it("every puzzle desk shows the badge before its table", async () => {
+    for (const view of await viewsForAllPuzzles()) {
+      const html = deskHtml(view);
+      expect(html).toContain('data-hypothetical="true"');
+      expect(html.indexOf("HYPOTHETICAL")).toBeGreaterThan(-1);
+      expect(html.indexOf("HYPOTHETICAL")).toBeLessThan(html.indexOf("<table"));
     }
   });
   it("App renders the badge on its first screen with and without a client", () => {

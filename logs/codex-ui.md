@@ -31,3 +31,15 @@ Apply proximity, signifiers, progressive disclosure, error prevention, 44px targ
 - Browser checks used the mock API and simulated widths in desktop Chrome. No physical phone, screen reader or real participant session was tested. Earlier stories without labels in the final response fall back to their own readable row IDs. The dedicated background Chrome instance was closed after checks. Vite remained available on http://127.0.0.1:5173/.
 
 CODEX-UI: DONE
+
+## v2 — The night desk
+
+- Ink outlines, hard shadows, halftone, paper grain and mesh gradients frame hand-drawn SVG press and level illustrations. Home tells the paradox with a pinned chart, split bars, headline scramble, progress strip and pausable news ticker. Play opens the illustrated progression map. Quick try opens the build preview. Study remains at /#study.
+- The desk uses shape-coded student wells, forgiving pointer drops, FLIP flights, count-up rates, click and keyboard controls, live announcements, optimistic previews with rollback, and a locked Combined row. Spot puzzles split the bars on a one-way reveal. Filing uses four steps, mobile sheets, a printed headline, impact pause, stamp, correction comparisons and star bursts. Native View Transitions enhance navigation where supported.
+- No new dependencies. Gzipped production JS went from 87.39 to 95.13 kB including the live adapter. CSS went from 5.14 to 11.70 kB.
+- Final root Vitest run passed 277/277 in 29 files, including two new swap preview checks. TypeScript passed with no errors. Live build passed. Zero files in web/dist matched answerKey, solutions or createMockWorld.
+- Headless Chrome with the mock API at 360, 768 and 1440 px showed zero home page horizontal overflow. Normal motion pinned the chart. Reduced motion switched to static layout and zero active home animations at all three widths. Fixed tablet overflow from the rotated halftone disk and phone token labels breaking mid-word.
+- Verified drag, keyboard and click exchanges, fixed totals, undo/redo/reset, hint and Escape, mobile filing, hidden goal until submission, correction receipt, map, one-way group reveal, three stars and Next puzzle. Direct #study loaded consent. Reduced-motion filing showed no active animations or visible confetti in isolated desktop and mobile checks.
+- Limits include simulated widths, no physical touch device or screen reader, no sustained frame-rate measurement, and no live participant session. Closed the dedicated headless browser after checks. Mock Vite preview still responded on port 5173.
+
+CODEX-UI-V2: DONE
